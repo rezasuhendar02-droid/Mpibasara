@@ -1,0 +1,2712 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BASARA MATRIX: LEGEND OF THE SAMURAI — Matematika Kelas XI SMA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Cinzel Decorative, Shippori Mincho & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        basara: ['"Cinzel Decorative"', '"Shippori Mincho"', 'serif'],
+                        jp: ['"Shippori Mincho"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100dvw;
+            height: 100dvh;
+            background: #07040a;
+            overflow: hidden;
+            touch-action: none;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Adaptive 16:9 Mobile Landscape Container with Notch Safe-Area */
+        #game-root {
+            position: relative;
+            width: 100dvw;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1b0b12 0%, #07040a 100%);
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+        }
+
+        #three-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+
+        .font-basara {
+            font-family: 'Cinzel Decorative', 'Shippori Mincho', serif;
+            letter-spacing: 0.04em;
+        }
+
+        .title-gold-stroke {
+            -webkit-text-stroke: 2px #140507;
+            paint-order: stroke fill;
+            text-shadow: 0 5px 0 #140507, 0 0 28px rgba(245, 158, 11, 0.7);
+        }
+
+        .btn-sengoku {
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s ease;
+            border: 2px solid #fbbf24;
+            box-shadow: 0 4px 0 #450a0a, 0 8px 18px rgba(0, 0, 0, 0.55);
+            touch-action: manipulation;
+        }
+        .btn-sengoku:hover:not(:disabled) {
+            filter: brightness(1.09);
+            transform: translateY(-1px);
+        }
+        .btn-sengoku:active:not(:disabled) {
+            transform: translateY(3px) scale(0.96);
+            box-shadow: 0 1px 0 #450a0a;
+        }
+
+        /* Dual-Thumb Touch Action Buttons */
+        .action-pad-btn {
+            touch-action: none;
+            transition: transform 0.08s ease, filter 0.08s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.75), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+        }
+        .action-pad-btn.pressed, .action-pad-btn:active {
+            transform: translateY(3px) scale(0.92);
+            filter: brightness(1.3);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.75);
+        }
+
+        @keyframes basaraFlame {
+            0%, 100% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.8), 0 0 28px rgba(250, 204, 21, 0.6); }
+            50% { box-shadow: 0 0 26px rgba(250, 204, 21, 1), 0 0 42px rgba(239, 68, 68, 0.95); }
+        }
+        .basara-ready {
+            animation: basaraFlame 0.75s infinite;
+        }
+
+        /* Visual Matrix Bracket Styling for Grade XI Math */
+        .mtx-wrap {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+            margin: 2px 4px;
+            font-family: 'Plus Jakarta Sans', monospace;
+            font-weight: 800;
+        }
+        .mtx-grid {
+            display: inline-grid;
+            gap: 3px 10px;
+            padding: 3px 8px;
+            border-left: 2.5px solid #fbbf24;
+            border-right: 2.5px solid #fbbf24;
+            border-radius: 6px;
+            background: rgba(15, 23, 42, 0.75);
+            text-align: center;
+            line-height: 1.25;
+        }
+
+        /* Cinematic Slash & Victory Overlays */
+        #cinematic-flash {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            opacity: 0;
+            background: radial-gradient(circle, rgba(254, 240, 138, 0.7) 0%, rgba(220, 38, 38, 0.6) 65%, transparent 100%);
+            transition: opacity 0.25s ease;
+        }
+        #cinematic-flash.active {
+            opacity: 1;
+        }
+
+        .custom-scroll {
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 99px;
+        }
+
+        @keyframes popScale {
+            0% { opacity: 0; transform: scale(0.93) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popScale 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-root">
+    <!-- 3D WebGL Battlefield Canvas -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Cinematic Slash / BASARA Ultimate Flash -->
+    <div id="cinematic-flash"></div>
+
+    <!-- Floating Sengoku Banner Toast -->
+    <div id="game-toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-red-950/95 border-2 border-amber-400 text-amber-200 font-bold text-xs sm:text-sm shadow-2xl flex items-center gap-2 whitespace-nowrap animate-pop">
+        <span id="toast-icon">⚔️</span>
+        <span id="toast-text">Pesan Medan Perang</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PORTRAIT ORIENTATION WARNING FOR ANDROID / iOS            -->
+    <!-- ========================================================= -->
+    <div id="portrait-warning" class="hidden portrait:flex fixed inset-0 z-[90] bg-slate-950/95 backdrop-blur-md text-white flex-col items-center justify-center p-6 text-center">
+        <div class="text-6xl mb-3 animate-bounce">📱🔄⚔️</div>
+        <h2 class="font-basara text-2xl sm:text-3xl text-amber-400 mb-2">PUTAR LAYAR KE LANDSCAPE 16:9</h2>
+        <p class="text-slate-300 text-sm max-w-md mb-5 leading-relaxed">
+            <strong>BASARA MATRIX: LEGEND OF THE SAMURAI</strong> dirancang untuk mode mendatar (<em>Landscape</em>) agar joystick sentuh kiri, tombol jurus samurai kanan, dan notasi <strong>Matriks Kelas XI</strong> tampil sempurna.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3">
+            <button onclick="MobileDisplay.forceFullscreenLandscape()" class="btn-sengoku bg-gradient-to-r from-red-700 to-amber-600 text-white font-basara text-base px-6 py-3 rounded-2xl">
+                📲 AKTIFKAN FULLSCREEN LANDSCAPE
+            </button>
+            <button onclick="document.getElementById('portrait-warning').classList.remove('portrait:flex')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold border border-slate-600">
+                Lanjutkan Saja
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 1. MENU UTAMA (TITLE SCREEN - SENGOKU LANDSCAPE)          -->
+    <!-- ========================================================= -->
+    <div id="screen-menu" class="absolute inset-0 z-20 flex flex-col justify-between p-3 sm:p-5 md:p-7 bg-gradient-to-r from-black/90 via-red-950/55 to-transparent overflow-y-auto custom-scroll">
+        <!-- Top Credits & Device Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1.5 bg-red-950/90 border border-amber-400/80 px-3 py-1 rounded-full text-amber-300 text-[11px] sm:text-xs font-extrabold">
+                <span>🏯</span> MATEMATIKA WAJIB KELAS XI SMA • MATERI MATRIKS
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="bg-slate-950/90 border border-amber-400/60 px-3 py-1 rounded-full text-[11px] sm:text-xs text-white font-bold">
+                    👨‍💻 Dibuat oleh: <strong class="text-amber-400">Reza Suhendar</strong>
+                </span>
+                <button onclick="MobileDisplay.forceFullscreenLandscape()" class="btn-sengoku bg-amber-500 text-slate-950 font-extrabold px-2.5 py-1 rounded-full text-[11px] sm:text-xs">
+                    📲 Fullscreen
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Title, Hero Selector Summary & Action Buttons -->
+        <div class="my-auto max-w-2xl space-y-2.5 sm:space-y-3.5 py-2">
+            <div>
+                <div class="inline-block px-3 py-0.5 bg-red-700 text-amber-200 font-extrabold text-[10px] sm:text-xs tracking-widest uppercase rounded-full mb-1 border border-amber-400">
+                    ⚔️ SENGOKU ACTION HACK & SLASH 3D • ANDROID & iOS
+                </div>
+                <h1 class="font-basara text-3xl sm:text-5xl md:text-6xl text-amber-400 title-gold-stroke leading-none">
+                    BASARA MATRIX:
+                </h1>
+                <div class="font-basara text-xl sm:text-3xl md:text-4xl text-white title-gold-stroke mt-0.5">
+                    LEGEND OF THE SAMURAI
+                </div>
+                <p class="text-xs sm:text-sm font-extrabold tracking-wider text-amber-300 mt-1">
+                    “MASTER THE MATRIX. AWAKEN YOUR POWER. CONQUER THE BATTLEFIELD.”
+                </p>
+            </div>
+
+            <!-- Player Name, Selected Samurai & Mobile Graphics Quality -->
+            <div class="bg-slate-950/85 backdrop-blur-md border-2 border-amber-400/70 rounded-2xl p-2.5 sm:p-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div class="sm:col-span-5">
+                    <label class="block text-[10px] font-extrabold text-amber-300 uppercase mb-0.5">🥷 Nama Komandan (Siswa)</label>
+                    <input type="text" id="input-player-name" maxlength="22" value="Samurai XI" placeholder="Ketik namamu..."
+                        class="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400">
+                </div>
+                <div class="sm:col-span-4">
+                    <label class="block text-[10px] font-extrabold text-red-300 uppercase mb-0.5">⚔️ Pendekar Aktif</label>
+                    <div id="menu-active-hero" class="px-3 py-1.5 rounded-xl bg-red-950/80 border border-amber-400/50 text-amber-200 font-bold text-xs sm:text-sm truncate">
+                        AKIRA (Twin Katana)
+                    </div>
+                </div>
+                <div class="sm:col-span-3">
+                    <label class="block text-[10px] font-extrabold text-sky-300 uppercase mb-0.5">📱 Grafis HP</label>
+                    <select id="select-gfx-quality" onchange="GraphicsSettings.setQuality(this.value)"
+                        class="w-full px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold text-xs sm:text-sm focus:outline-none focus:border-sky-400">
+                        <option value="low">Low (Ringan)</option>
+                        <option value="medium" selected>Medium (60 FPS)</option>
+                        <option value="high">High (Ultra)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Main Menu Buttons -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-0.5">
+                <button onclick="BattleEngine.startCampaign(1)" class="col-span-2 sm:col-span-3 btn-sengoku bg-gradient-to-r from-red-700 via-red-600 to-amber-600 text-white font-basara text-lg sm:text-2xl py-2.5 px-4 rounded-2xl flex items-center justify-center gap-2">
+                    <span>⚔️</span> MULAI PENAKLUKAN (BABAK 1 – 5)
+                </button>
+                <button onclick="AppNav.openScreen('screen-heroes')" class="btn-sengoku bg-amber-500 text-slate-950 font-basara text-xs sm:text-sm py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
+                    <span>🥷</span> PILIH SAMURAI
+                </button>
+                <button onclick="AppNav.openScreen('screen-materials')" class="btn-sengoku bg-emerald-600 text-white font-basara text-xs sm:text-sm py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
+                    <span>📜</span> KITAB MATRIKS
+                </button>
+                <button onclick="AppNav.openScreen('screen-stages')" class="btn-sengoku bg-slate-900 text-amber-300 font-basara text-xs sm:text-sm py-2 px-3 rounded-xl flex items-center justify-center gap-1.5">
+                    <span>🗺️</span> PILIH WILAYAH
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Audio & Touch Guide Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-300 border-t border-amber-500/25 pt-2">
+            <div class="flex items-center gap-1.5">
+                <button id="btn-toggle-bgm" onclick="SamuraiAudio.toggleBGM()" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-amber-500/50 text-amber-300 font-bold">
+                    🥁 Taiko BGM: ON
+                </button>
+                <button id="btn-toggle-sfx" onclick="SamuraiAudio.toggleSFX()" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-amber-500/50 text-sky-300 font-bold">
+                    🔊 Efek Pedang: ON
+                </button>
+                <button onclick="AppNav.openScreen('screen-guide')" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-amber-500/50 text-emerald-300 font-bold">
+                    🎮 Panduan HP & PC
+                </button>
+            </div>
+            <span class="hidden sm:inline">Kuasai Matriks Kelas XI SMA & bangkitkan jurus pamungkas BASARA!</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2. HALAMAN PILIH SAMURAI (4 PENDEKAR + 360° TOUCH ROTATE)  -->
+    <!-- ========================================================= -->
+    <div id="screen-heroes" class="hidden absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-xs p-2.5 sm:p-5 flex flex-col justify-between pointer-events-none">
+        <!-- Top Header -->
+        <div class="pointer-events-auto bg-slate-950/90 border-2 border-amber-400 rounded-2xl px-4 py-2.5 flex items-center justify-between text-white">
+            <div>
+                <h2 class="font-basara text-lg sm:text-2xl text-amber-400">🥷 PILIH PENDEKAR SAMURAI MATRIKS</h2>
+                <p class="text-[11px] sm:text-xs text-slate-300">Geser jari di tengah layar untuk memutar model 3D 360° • Ketuk kartu untuk memilih</p>
+            </div>
+            <button onclick="AppNav.openScreen('screen-menu')" class="btn-sengoku bg-red-700 text-white font-basara text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                ✔ SELESAI
+            </button>
+        </div>
+
+        <!-- Middle Drag Area + Selected Hero Stats Card -->
+        <div class="my-auto flex flex-col sm:flex-row items-center justify-between gap-3 pointer-events-none">
+            <div id="hero-rotate-zone" class="pointer-events-auto w-full sm:w-1/2 h-40 sm:h-64 flex items-end justify-center cursor-grab active:cursor-grabbing">
+                <span class="px-3 py-1 rounded-full bg-black/70 border border-amber-400/60 text-amber-300 text-[11px] font-bold">
+                    👆 Geser Kiri / Kanan untuk Putar 360°
+                </span>
+            </div>
+
+            <div id="hero-detail-panel" class="pointer-events-auto w-full sm:w-96 bg-slate-950/92 border-2 border-amber-400 rounded-2xl p-3.5 text-white space-y-2 shadow-2xl">
+                <!-- Populated by HeroRoster -->
+            </div>
+        </div>
+
+        <!-- Bottom 4 Samurai Cards -->
+        <div id="hero-cards-row" class="pointer-events-auto grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 3. HALAMAN PILIH WILAYAH PERANG (5 BABAK & 5 BOS)         -->
+    <!-- ========================================================= -->
+    <div id="screen-stages" class="hidden absolute inset-0 z-30 bg-slate-950/90 backdrop-blur-md p-2.5 sm:p-5 flex items-center justify-center">
+        <div class="w-full max-w-5xl h-full max-h-[95dvh] bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-pop text-white">
+            <div class="bg-gradient-to-r from-red-950 via-slate-950 to-amber-950 px-5 py-3 border-b-2 border-amber-400 flex items-center justify-between">
+                <div>
+                    <h2 class="font-basara text-xl sm:text-2xl text-amber-400">🗺️ PETA PENAKLUKAN SENGOKU (5 BABAK MATRIKS)</h2>
+                    <p class="text-xs text-slate-300">Setiap wilayah menguji sub-materi Matriks Kelas XI SMA dan diakhiri pertarungan Bos!</p>
+                </div>
+                <button onclick="AppNav.openScreen('screen-menu')" class="btn-sengoku bg-slate-800 text-amber-300 font-basara text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                    ⬅ KEMBALI
+                </button>
+            </div>
+            <div id="stages-grid" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto custom-scroll flex-1"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 4. KITAB GULUNGAN MATERI MATRIKS KELAS XI SMA (A - F + LATIHAN) -->
+    <!-- ========================================================= -->
+    <div id="screen-materials" class="hidden absolute inset-0 z-30 bg-slate-950/92 backdrop-blur-md p-2.5 sm:p-5 flex items-center justify-center">
+        <div class="w-full max-w-5xl h-full max-h-[95dvh] bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-pop text-white">
+            <div class="bg-gradient-to-r from-red-950 via-slate-950 to-amber-950 px-4 py-2.5 border-b-2 border-amber-400 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-basara text-lg sm:text-2xl text-amber-400">📜 KITAB ILMU MATRIKS SAMURAI (KELAS XI SMA)</h2>
+                    <div class="flex items-center gap-1.5 mt-1" id="mat-dots"></div>
+                </div>
+                <button onclick="AppNav.openScreen('screen-menu')" class="btn-sengoku bg-red-700 text-white font-basara text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+                    🏯 MENU UTAMA
+                </button>
+            </div>
+
+            <div id="mat-body" class="p-4 sm:p-6 overflow-y-auto custom-scroll flex-1"></div>
+
+            <div class="bg-slate-950 px-4 py-2.5 border-t border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+                <button id="btn-mat-prev" onclick="MatrixScroll.prev()" class="btn-sengoku bg-slate-800 text-white font-basara text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                    ⬅ SEBELUMNYA
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="MatrixScroll.goTo(6)" class="btn-sengoku bg-sky-600 text-white font-basara text-xs sm:text-sm px-3.5 py-1.5 rounded-xl">
+                        ✍️ LATIHAN MATRIKS (A–E)
+                    </button>
+                    <button id="btn-mat-next" onclick="MatrixScroll.next()" class="btn-sengoku bg-amber-500 text-slate-950 font-basara text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                        SELANJUTNYA ➡
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 5. PANDUAN KONTROL HP & PC                                -->
+    <!-- ========================================================= -->
+    <div id="screen-guide" class="hidden absolute inset-0 z-30 bg-slate-950/92 backdrop-blur-md p-2.5 sm:p-5 flex items-center justify-center">
+        <div class="w-full max-w-4xl h-full max-h-[94dvh] bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-pop text-white">
+            <div class="bg-slate-950 px-5 py-3 border-b-2 border-amber-400 flex items-center justify-between">
+                <h2 class="font-basara text-xl sm:text-2xl text-amber-400">🎮 PANDUAN PERTEMPURAN LAYAR SENTUH HP & PC</h2>
+                <button onclick="AppNav.openScreen('screen-menu')" class="btn-sengoku bg-amber-500 text-slate-950 font-basara text-xs sm:text-sm px-4 py-1.5 rounded-xl">
+                    ⬅ KEMBALI
+                </button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+                <div class="bg-slate-950 p-4 rounded-xl border border-amber-400/50 space-y-2">
+                    <h3 class="font-basara text-lg text-amber-400">📱 Kontrol Dua Ibu Jari (Android & iOS)</h3>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Ibu Jari Kiri (Joystick 360°)</span><strong class="text-amber-300">Gerak & Berlari ke Segala Arah</strong></div>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Tombol Besar Merah (ATTACK)</span><strong class="text-red-400">Serangan Pedang & Combo 4-Hit</strong></div>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Tombol HEAVY / DASH / JUMP</span><strong class="text-orange-300">Tebasan Kuat / Menghindar / Lompat</strong></div>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Tombol SKILL (Biru)</span><strong class="text-sky-400">Jurus Elemen Matriks</strong></div>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Tombol BASARA (Kanan Atas)</span><strong class="text-yellow-300">Jurus Pamungkas Sinematik!</strong></div>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-red-500/50 space-y-2">
+                    <h3 class="font-basara text-lg text-red-400">⌨️ Kontrol Keyboard PC & Sistem Matriks</h3>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Gerak Samurai</span><strong class="text-amber-300">W, A, S, D atau Panah</strong></div>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Attack / Heavy / Skill</span><strong class="text-red-300">J / K / Q</strong></div>
+                    <div class="flex justify-between bg-slate-900 p-2 rounded-lg"><span>Dash / Lompat / BASARA</span><strong class="text-sky-300">Shift / Spasi / R</strong></div>
+                    <div class="bg-amber-500/15 border border-amber-400/50 p-2.5 rounded-lg text-xs text-amber-200 mt-2">
+                        📜 <strong>Mekanisme Matriks:</strong> Kalahkan prajurit musuh untuk menuju Gerbang Segel & Bos Wilayah. Jawab soal <strong>Matriks (Opsi A–E)</strong> untuk memulihkan HP, mengisi penuh <strong>BASARA Gauge</strong>, dan melepaskan Jurus Pamungkas!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 6. IN-GAME HACK & SLASH HUD + MULTI-TOUCH VIRTUAL PAD     -->
+    <!-- ========================================================= -->
+    <div id="hud-battle" class="hidden absolute inset-0 z-10 pointer-events-none flex flex-col justify-between p-2 sm:p-3.5">
+        <!-- Top HUD: Samurai HP, BASARA Gauge, K.O. Counter, Mission & Top-Right Ultimate/Pause -->
+        <div class="flex items-start justify-between gap-2">
+            <!-- Top-Left: Samurai Portrait, HP Bar & BASARA Gauge -->
+            <div class="bg-slate-950/88 backdrop-blur-md border-2 border-amber-400/80 rounded-2xl p-2 sm:p-2.5 text-white shadow-xl w-56 sm:w-72">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-basara text-xs sm:text-sm text-amber-400" id="hud-hero-name">AKIRA</span>
+                    <span class="text-[10px] sm:text-xs font-extrabold text-rose-300" id="hud-ko-count">⚔️ K.O: 0</span>
+                </div>
+                <!-- HP Bar -->
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-emerald-400/60 mb-1.5">
+                    <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 w-full transition-all duration-150"></div>
+                </div>
+                <!-- BASARA Gauge -->
+                <div class="flex items-center justify-between text-[9px] font-extrabold text-amber-300 mb-0.5">
+                    <span>🔥 BASARA GAUGE</span>
+                    <span id="hud-basara-pct">50%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-amber-400/60">
+                    <div id="hud-basara-bar" class="h-full bg-gradient-to-r from-red-600 via-orange-500 to-yellow-300 w-1/2 transition-all duration-150"></div>
+                </div>
+            </div>
+
+            <!-- Top-Center: Stage Objective & Boss HP Bar -->
+            <div class="hidden sm:flex flex-col items-center gap-1 max-w-md">
+                <div class="bg-red-950/90 border border-amber-400/70 px-3.5 py-1 rounded-full text-center text-white shadow-lg">
+                    <div class="font-basara text-xs text-amber-300" id="hud-stage-title">BABAK 1: LEMBAH OWARI</div>
+                    <div class="text-[11px] text-slate-200 font-bold" id="hud-mission-objective">Kalahkan 12 Prajurit & Buka Gerbang Matriks!</div>
+                </div>
+
+                <!-- Boss Health Bar (Appears when Boss spawns) -->
+                <div id="hud-boss-box" class="hidden w-80 bg-slate-950/92 border-2 border-red-500 rounded-xl px-3 py-1.5 text-white shadow-2xl animate-pop">
+                    <div class="flex justify-between text-[11px] font-basara text-red-400 mb-0.5">
+                        <span id="hud-boss-name">👹 JENDERAL KURODA</span>
+                        <span id="hud-boss-hp-text">100%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-red-400">
+                        <div id="hud-boss-bar" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-amber-400 w-full transition-all duration-150"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top-Right: BASARA ULTIMATE Button, Matrix Scroll Quick-Trigger & Pause -->
+            <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+                <button id="tbtn-basara" onclick="BattleEngine.triggerBasaraUltimate()"
+                    class="action-pad-btn px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-red-700 via-orange-600 to-amber-500 border-2 border-yellow-200 text-white font-basara text-xs sm:text-sm flex items-center gap-1">
+                    <span>🔥</span> BASARA
+                </button>
+                <button onclick="BattleEngine.togglePause()" class="action-pad-btn bg-slate-950/90 border-2 border-amber-400 text-amber-300 font-basara text-xs sm:text-sm px-3 py-2 rounded-xl">
+                    ⏸
+                </button>
+            </div>
+        </div>
+
+        <!-- Combo Hit Counter Badge (Right Side Mid) -->
+        <div id="combo-badge" class="hidden self-end mr-2 bg-gradient-to-r from-red-700 to-amber-500 border-2 border-white px-3.5 py-1 rounded-2xl text-white shadow-xl animate-pop">
+            <span id="combo-count" class="font-basara text-2xl sm:text-3xl text-yellow-200">5</span>
+            <span class="font-basara text-xs sm:text-sm ml-1">HITS!</span>
+        </div>
+
+        <!-- Bottom Multi-Touch Controls: Left 360° Virtual Joystick & Right Ergonomic Action Cluster -->
+        <div class="flex items-end justify-between gap-2 pb-1">
+            <!-- LEFT THUMB: 360° Virtual Analog Joystick -->
+            <div id="virtual-joystick-zone" class="pointer-events-auto relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-slate-950/70 border-2 border-amber-400/75 flex items-center justify-center shadow-2xl">
+                <div class="w-20 h-20 rounded-full border border-amber-400/25 pointer-events-none"></div>
+                <div id="virtual-joystick-knob" class="absolute w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-amber-300 to-red-600 border-2 border-white shadow-lg flex items-center justify-center font-basara text-slate-950 text-xs pointer-events-none">
+                    移動
+                </div>
+            </div>
+
+            <!-- RIGHT THUMB: Ergonomic Arc Cluster Around Large ATTACK Button -->
+            <div class="pointer-events-auto relative w-48 h-40 sm:w-56 sm:h-44">
+                <!-- SKILL Button (Top-Left of cluster) -->
+                <button id="tbtn-skill" class="action-pad-btn absolute top-1 left-2 w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-gradient-to-b from-sky-400 to-blue-700 border-2 border-white text-white font-basara text-[10px] sm:text-xs flex flex-col items-center justify-center">
+                    <span>🌀</span>
+                    <span>SKILL</span>
+                </button>
+
+                <!-- HEAVY ATTACK Button (Top-Right of cluster) -->
+                <button id="tbtn-heavy" class="action-pad-btn absolute top-0 right-16 sm:right-20 w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-gradient-to-b from-amber-400 to-orange-600 border-2 border-slate-950 text-slate-950 font-basara text-[10px] sm:text-xs flex flex-col items-center justify-center">
+                    <span>💥</span>
+                    <span>HEAVY</span>
+                </button>
+
+                <!-- DASH Button (Bottom-Left of cluster) -->
+                <button id="tbtn-dash" class="action-pad-btn absolute bottom-1 left-0 w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-gradient-to-b from-emerald-400 to-teal-700 border-2 border-white text-white font-basara text-[10px] sm:text-xs flex flex-col items-center justify-center">
+                    <span>💨</span>
+                    <span>DASH</span>
+                </button>
+
+                <!-- JUMP Button (Top-Right Corner) -->
+                <button id="tbtn-jump" class="action-pad-btn absolute top-2 right-0 w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-gradient-to-b from-purple-400 to-indigo-700 border-2 border-white text-white font-basara text-[10px] sm:text-xs flex flex-col items-center justify-center">
+                    <span>⬆️</span>
+                    <span>JUMP</span>
+                </button>
+
+                <!-- LARGE PRIMARY ATTACK BUTTON (Bottom-Right Thumb Anchor) -->
+                <button id="tbtn-attack" class="action-pad-btn absolute bottom-0 right-0 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-red-500 via-red-600 to-rose-900 border-4 border-amber-300 text-white font-basara text-sm sm:text-base flex flex-col items-center justify-center shadow-2xl">
+                    <span class="text-xl sm:text-2xl">⚔️</span>
+                    <span>ATTACK</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 7. PAUSE MODAL                                            -->
+    <!-- ========================================================= -->
+    <div id="modal-pause" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="max-w-sm w-full bg-slate-900 border-2 border-amber-400 rounded-2xl p-5 text-white text-center space-y-3 animate-pop">
+            <h3 class="font-basara text-2xl sm:text-3xl text-amber-400">⏸ PERTEMPURAN DIJEDA</h3>
+            <p class="text-xs text-slate-300">Atur suara perang atau lanjutkan penaklukan Sengoku</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <button onclick="SamuraiAudio.toggleBGM()" id="pause-bgm-btn" class="bg-slate-800 py-2 rounded-xl border border-amber-500/40 font-bold text-amber-300">🥁 Taiko BGM: ON</button>
+                <button onclick="SamuraiAudio.toggleSFX()" id="pause-sfx-btn" class="bg-slate-800 py-2 rounded-xl border border-amber-500/40 font-bold text-sky-300">🔊 SFX: ON</button>
+            </div>
+            <div class="space-y-2 pt-1">
+                <button onclick="BattleEngine.togglePause()" class="w-full btn-sengoku bg-emerald-600 text-white font-basara text-base py-2 rounded-xl">
+                    ▶ LANJUTKAN PERTEMPURAN
+                </button>
+                <button onclick="BattleEngine.abortToMenu()" class="w-full btn-sengoku bg-red-800 text-white font-basara text-sm py-2 rounded-xl">
+                    🏯 KEMBALI KE MENU UTAMA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 8. MODAL TANTANGAN SEGEL MATRIKS (5 OPSI JAWABAN A - E)   -->
+    <!-- ========================================================= -->
+    <div id="modal-matrix-quiz" class="hidden absolute inset-0 z-40 bg-slate-950/88 backdrop-blur-sm p-2.5 sm:p-5 flex items-center justify-center">
+        <div class="w-full max-w-3xl max-h-[95dvh] bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-pop text-white">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-red-950 via-slate-900 to-amber-950 px-4 py-2.5 border-b-2 border-amber-400 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl sm:text-2xl">📜</span>
+                    <div>
+                        <div class="font-basara text-sm sm:text-lg text-amber-400" id="mquiz-header">SEGEL MATRIKS SAMURAI</div>
+                        <div class="text-[10px] sm:text-xs text-amber-200 font-semibold" id="mquiz-sub">Pecahkan matriks untuk membangkitkan Jurus Pamungkas BASARA!</div>
+                    </div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs" id="mquiz-badge">
+                    Babak 1
+                </span>
+            </div>
+
+            <!-- Matrix Question & 5 Options (A - E) -->
+            <div class="p-3.5 sm:p-5 overflow-y-auto custom-scroll flex-1 space-y-3">
+                <div class="bg-slate-950 p-3 sm:p-4 rounded-xl border border-amber-400/50 text-xs sm:text-base font-bold text-white leading-relaxed" id="mquiz-question">
+                    Memuat tantangan matriks...
+                </div>
+
+                <!-- 5 Options Grid A, B, C, D, E -->
+                <div id="mquiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+
+                <!-- Feedback & Step-by-Step Solution -->
+                <div id="mquiz-feedback" class="hidden p-3 sm:p-4 rounded-xl border-2">
+                    <div id="mquiz-fb-title" class="font-basara text-base sm:text-lg mb-1"></div>
+                    <div id="mquiz-fb-exp" class="text-xs sm:text-sm text-slate-100 leading-relaxed"></div>
+                    <div class="mt-3 flex justify-end">
+                        <button onclick="MatrixQuiz.continueBattle()" class="btn-sengoku bg-gradient-to-r from-red-600 to-amber-500 text-white font-basara text-sm sm:text-base px-5 py-2 rounded-xl flex items-center gap-1.5">
+                            <span>⚔️</span> LANJUTKAN PERTEMPURAN!
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 9. STAGE CLEAR / FINAL BOSS DEFEATED TRANSITION BANNER    -->
+    <!-- ========================================================= -->
+    <div id="modal-stage-clear" class="hidden absolute inset-0 z-40 bg-slate-950/88 backdrop-blur-md p-4 flex items-center justify-center">
+        <div class="max-w-lg w-full bg-gradient-to-b from-red-950 to-slate-950 border-2 border-amber-400 rounded-2xl p-5 sm:p-6 text-white text-center space-y-3 shadow-2xl animate-pop">
+            <div class="text-5xl sm:text-6xl" id="sc-icon">🏯</div>
+            <div class="inline-block px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs uppercase" id="sc-tag">
+                WILAYAH DITAKLUKKAN!
+            </div>
+            <h3 class="font-basara text-2xl sm:text-3xl text-amber-400" id="sc-title">JENDERAL KURODA DIKALAHKAN!</h3>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed" id="sc-desc">
+                Kekuatan Matriks telah membuka gerbang wilayah berikutnya!
+            </p>
+            <div class="grid grid-cols-3 gap-2 bg-black/50 p-3 rounded-xl border border-amber-400/40 text-xs">
+                <div><span class="text-slate-400 block">Musuh K.O.</span><strong class="font-basara text-lg text-amber-300" id="sc-ko">15</strong></div>
+                <div><span class="text-slate-400 block">Skor Sementara</span><strong class="font-basara text-lg text-emerald-400" id="sc-score">3,500</strong></div>
+                <div><span class="text-slate-400 block">Soal Benar</span><strong class="font-basara text-lg text-sky-400" id="sc-correct">3</strong></div>
+            </div>
+            <button id="sc-next-btn" onclick="BattleEngine.advanceAfterStageClear()" class="w-full btn-sengoku bg-gradient-to-r from-amber-500 to-red-600 text-white font-basara text-base sm:text-lg py-2.5 rounded-xl">
+                ⚔️ MENUJU WILAYAH BERIKUTNYA ➡
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 10. STEP 2: HASIL PERMAINAN (SETELAH FINAL BOSS DEFEATED) -->
+    <!-- ========================================================= -->
+    <div id="screen-battle-summary" class="hidden absolute inset-0 z-40 bg-slate-950/92 backdrop-blur-md p-2.5 sm:p-5 flex items-center justify-center">
+        <div class="w-full max-w-4xl max-h-[95dvh] bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-pop text-white">
+            <div class="bg-gradient-to-r from-red-800 via-amber-600 to-red-800 px-5 py-3 text-center border-b-2 border-amber-300">
+                <div class="text-xs font-black tracking-widest uppercase text-amber-100">⚔️ FINAL BOSS DEFEATED • KAISAR MATRIKS TAKLUK!</div>
+                <h2 class="font-basara text-2xl sm:text-3xl text-white">HASIL PERMAINAN BASARA MATRIX</h2>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto custom-scroll flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div class="md:col-span-5 bg-slate-950 rounded-2xl p-4 border-2 border-amber-400 text-center space-y-1.5">
+                    <div class="text-5xl" id="bs-hero-emblem">⚔️</div>
+                    <div class="text-xs font-bold text-amber-300 uppercase">RANKING PANGGLIMA</div>
+                    <div class="font-basara text-5xl text-amber-400" id="bs-rank">SSS</div>
+                    <div class="font-bold text-sm text-white" id="bs-player">Samurai XI • AKIRA</div>
+                    <div class="pt-2 border-t border-white/15">
+                        <span class="text-[10px] text-slate-400 uppercase block">Total Skor Penaklukan</span>
+                        <span class="font-basara text-2xl sm:text-3xl text-emerald-400" id="bs-score">14,500</span>
+                    </div>
+                </div>
+
+                <div class="md:col-span-7 grid grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-700">
+                        <span class="text-slate-400 text-[11px] block">Total Pasukan Musuh K.O.</span>
+                        <strong class="font-basara text-xl text-amber-400" id="bs-ko">68 Musuh</strong>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-700">
+                        <span class="text-slate-400 text-[11px] block">Persentase Ketepatan Matriks</span>
+                        <strong class="font-basara text-xl text-sky-400" id="bs-acc">90%</strong>
+                    </div>
+                    <div class="bg-emerald-950/70 p-3 rounded-xl border border-emerald-500/50">
+                        <span class="text-emerald-300 text-[11px] block">Tantangan Matriks Benar</span>
+                        <strong class="font-basara text-xl text-emerald-400" id="bs-correct">9 Soal</strong>
+                    </div>
+                    <div class="bg-rose-950/70 p-3 rounded-xl border border-rose-500/50">
+                        <span class="text-rose-300 text-[11px] block">Tantangan Matriks Salah</span>
+                        <strong class="font-basara text-xl text-rose-400" id="bs-wrong">1 Soal</strong>
+                    </div>
+                    <div class="col-span-2 bg-amber-500/15 p-3 rounded-xl border border-amber-400/50 text-xs text-amber-200">
+                        📜 Langkah berikutnya: Lengkapi <strong>SHINOBI REFLECTION – PERJALANAN BELAJARMU</strong> untuk mengevaluasi pemahamanmu tentang Matriks dan membuka gelar <strong>THE LEGENDARY MATRIX SHINOBI</strong>!
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-950 px-5 py-3 border-t border-amber-500/30 flex justify-end">
+                <button onclick="AppNav.openScreen('screen-reflection')" class="btn-sengoku bg-gradient-to-r from-amber-500 to-red-600 text-white font-basara text-sm sm:text-base px-6 py-2.5 rounded-xl flex items-center gap-2">
+                    <span>📜</span> LANJUT KE SHINOBI REFLECTION ➡
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 11. STEP 3: SHINOBI REFLECTION – PERJALANAN BELAJARMU     -->
+    <!-- ========================================================= -->
+    <div id="screen-reflection" class="hidden absolute inset-0 z-40 bg-slate-950/94 backdrop-blur-md p-2.5 sm:p-5 flex items-center justify-center">
+        <div class="w-full max-w-5xl h-full max-h-[95dvh] bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-pop text-white">
+            <!-- Scroll Header with Samurai Victory Theme -->
+            <div class="bg-gradient-to-r from-red-950 via-slate-950 to-amber-950 px-4 sm:px-6 py-3 border-b-2 border-amber-400 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-400 flex items-center justify-center text-2xl shrink-0" id="ref-victory-avatar">
+                        ⚔️
+                    </div>
+                    <div>
+                        <h2 class="font-basara text-base sm:text-2xl text-amber-400">SHINOBI REFLECTION – PERJALANAN BELAJARMU</h2>
+                        <p class="text-[11px] sm:text-xs text-amber-100 italic">
+                            “Pertempuran telah usai, tetapi perjalanan pengetahuanmu masih berlanjut. Mari evaluasi pengalamanmu dalam mempelajari materi Matriks melalui BASARA: MATRIX WAR!”
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Reflection Form (Sections A, B, C) -->
+            <div id="reflection-form-container" class="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 space-y-4 text-xs sm:text-sm">
+                <!-- SECTION A: REFLEKSI PENGALAMAN BERMAIN -->
+                <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-amber-400/50 space-y-3">
+                    <h3 class="font-basara text-base sm:text-lg text-amber-400 border-b border-amber-400/25 pb-1">
+                        A. REFLEKSI PENGALAMAN BERMAIN
+                    </h3>
+
+                    <div>
+                        <label class="block font-bold mb-1.5">1. Apakah game BASARA: MATRIX WAR menarik dan menyenangkan untuk dimainkan?</label>
+                        <div class="flex flex-wrap gap-1.5" data-ref-key="a1">
+                            <button type="button" onclick="ShinobiReflection.pickOption(this, 'a1', 'Sangat Menarik & Seru 🤩')" class="ref-opt px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold">🤩 Sangat Menarik</button>
+                            <button type="button" onclick="ShinobiReflection.pickOption(this, 'a1', 'Menyenangkan 😊')" class="ref-opt px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold">😊 Menyenangkan</button>
+                            <button type="button" onclick="ShinobiReflection.pickOption(this, 'a1', 'Cukup Seru 🙂')" class="ref-opt px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold">🙂 Cukup Seru</button>
+                            <button type="button" onclick="ShinobiReflection.pickOption(this, 'a1', 'Biasa Saja 😐')" class="ref-opt px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold">😐 Biasa Saja</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold mb-1.5">2. Apakah tampilan karakter, arena, dan efek skill membuat kamu lebih bersemangat belajar? (Skala 1–5)</label>
+                            <div class="flex gap-1.5" data-ref-key="a2">
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a2', '1')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">1</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a2', '2')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">2</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a2', '3')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">3</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a2', '4')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">4</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a2', '5 ⭐')" class="ref-opt w-11 h-8 rounded-lg bg-amber-400 text-slate-950 font-bold">5 ⭐</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold mb-1.5">3. Apakah kontrol permainan mudah digunakan melalui HP? (Skala 1–5)</label>
+                            <div class="flex gap-1.5" data-ref-key="a3">
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a3', '1')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">1</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a3', '2')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">2</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a3', '3')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">3</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a3', '4')" class="ref-opt w-9 h-8 rounded-lg bg-slate-800 font-bold">4</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'a3', '5 ⭐')" class="ref-opt w-11 h-8 rounded-lg bg-amber-400 text-slate-950 font-bold">5 ⭐</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold mb-1">4. Fitur atau kemampuan karakter apa yang paling kamu sukai?</label>
+                            <input type="text" id="ref-a4" value="Jurus Pamungkas BASARA & Combo Pedang" placeholder="Contoh: Jurus BASARA, Skill Matriks..."
+                                class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">5. Bagaimana pengalamanmu menyelesaikan setiap misi dalam game?</label>
+                            <input type="text" id="ref-a5" value="Menantang sekaligus membantu memahami soal matriks" placeholder="Tuliskan pengalaman singkatmu..."
+                                class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION B: REFLEKSI PEMAHAMAN MATERI MATRIKS -->
+                <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-sky-400/50 space-y-3">
+                    <h3 class="font-basara text-base sm:text-lg text-sky-400 border-b border-sky-400/25 pb-1">
+                        B. REFLEKSI PEMAHAMAN MATERI MATRIKS (KELAS XI SMA)
+                    </h3>
+
+                    <div id="likert-matrix-questions" class="space-y-2.5"></div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label class="block font-bold mb-1">6. Materi matriks apa yang paling mudah kamu pahami?</label>
+                            <select id="ref-b6" class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold">
+                                <option value="Pengertian, Ordo & Elemen Matriks">Pengertian, Ordo & Elemen Matriks</option>
+                                <option value="Jenis Matriks & Transpose Matriks">Jenis Matriks & Transpose Matriks</option>
+                                <option value="Kesamaan Dua Matriks">Kesamaan Dua Matriks</option>
+                                <option value="Penjumlahan dan Pengurangan Matriks">Penjumlahan & Pengurangan Matriks</option>
+                                <option value="Perkalian Matriks">Perkalian Matriks</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">7. Materi matriks apa yang masih sulit kamu pahami?</label>
+                            <select id="ref-b7" class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-semibold">
+                                <option value="Tidak ada, semua sudah dipahami">Tidak ada, semua sudah dipahami</option>
+                                <option value="Ordo & Elemen Matriks">Ordo & Elemen Matriks</option>
+                                <option value="Kesamaan Dua Matriks">Kesamaan Dua Matriks (Variabel)</option>
+                                <option value="Penjumlahan & Pengurangan Matriks">Penjumlahan & Pengurangan Matriks</option>
+                                <option value="Perkalian Dua Matriks (Baris × Kolom)">Perkalian Dua Matriks (Baris × Kolom)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION C: REFLEKSI KESELURUHAN -->
+                <div class="bg-slate-950/90 p-3.5 sm:p-4 rounded-2xl border border-emerald-400/50 space-y-3">
+                    <h3 class="font-basara text-base sm:text-lg text-emerald-400 border-b border-emerald-400/25 pb-1">
+                        C. REFLEKSI KESELURUHAN
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold mb-1.5">1. Apakah pembelajaran menggunakan game lebih menarik dibandingkan pembelajaran biasa?</label>
+                            <div class="flex flex-wrap gap-1.5" data-ref-key="c1">
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'c1', 'Sangat Setuju 🔥')" class="ref-opt px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold">🔥 Sangat Setuju</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'c1', 'Setuju 👍')" class="ref-opt px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">👍 Setuju</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'c1', 'Netral 😐')" class="ref-opt px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">😐 Netral</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1.5">2. Apakah tantangan matematika dalam permainan membuat kamu lebih termotivasi untuk belajar?</label>
+                            <div class="flex flex-wrap gap-1.5" data-ref-key="c2">
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'c2', 'Sangat Termotivasi ⚡')" class="ref-opt px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold">⚡ Sangat Termotivasi</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'c2', 'Termotivasi ✨')" class="ref-opt px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">✨ Termotivasi</button>
+                                <button type="button" onclick="ShinobiReflection.pickOption(this, 'c2', 'Cukup 🙂')" class="ref-opt px-3 py-1 rounded-lg bg-slate-800 text-white font-bold">🙂 Cukup</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold mb-1">3. Apa hal baru yang kamu pelajari setelah memainkan game ini?</label>
+                            <textarea id="ref-c3" rows="2" placeholder="Tuliskan hal baru yang kamu pelajari..."
+                                class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400">Cara menentukan ordo, kesamaan matriks, operasi hitung, dan perkalian matriks dengan cepat.</textarea>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">4. Apa saran kamu agar game ini menjadi lebih baik?</label>
+                            <textarea id="ref-c4" rows="2" placeholder="Tuliskan komentar dan saranmu..."
+                                class="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submitted Reflection Summary & Motivation Banner (Revealed after clicking KIRIM REFLEKSI) -->
+            <div id="reflection-submitted-view" class="hidden p-4 sm:p-6 overflow-y-auto custom-scroll flex-1 space-y-4">
+                <div class="bg-gradient-to-r from-amber-500/20 via-red-900/40 to-amber-500/20 border-2 border-amber-400 rounded-2xl p-4 text-center space-y-1.5">
+                    <div class="inline-block px-3 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black text-xs">
+                        ✅ REFLEKSI BERHASIL DIKIRIM & TERSIMPAN!
+                    </div>
+                    <h3 class="font-basara text-xl sm:text-2xl text-amber-300">LUAR BIASA, SHINOBI!</h3>
+                    <p class="text-xs sm:text-sm text-white max-w-2xl mx-auto leading-relaxed">
+                        Kamu telah menyelesaikan peperangan sekaligus perjalanan pembelajaran Matriks. Terus tingkatkan kemampuan matematikamu dan jangan berhenti belajar. Setiap tantangan adalah kesempatan untuk menjadi lebih hebat!
+                    </p>
+                </div>
+
+                <div id="reflection-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm"></div>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="bg-slate-950 px-5 py-2.5 border-t border-amber-500/30 flex items-center justify-between">
+                <span class="text-xs text-slate-400">Dibuat oleh: <strong class="text-amber-400">Reza Suhendar</strong></span>
+                <button id="btn-submit-reflection" onclick="ShinobiReflection.submit()" class="btn-sengoku bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950 font-basara text-sm sm:text-base px-6 py-2 rounded-xl">
+                    📨 KIRIM REFLEKSI
+                </button>
+                <button id="btn-to-legendary-end" onclick="AppNav.showLegendaryEnding()" class="hidden btn-sengoku bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 text-slate-950 font-basara text-sm sm:text-base px-6 py-2 rounded-xl">
+                    🏆 MENUJU HALAMAN PENUTUP ➡
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 12. STEP 4: HALAMAN PENUTUP — THE LEGENDARY MATRIX SHINOBI -->
+    <!-- ========================================================= -->
+    <div id="screen-legendary-end" class="hidden absolute inset-0 z-40 bg-slate-950/94 backdrop-blur-md p-2.5 sm:p-5 flex items-center justify-center">
+        <div class="w-full max-w-4xl max-h-[95dvh] bg-slate-900 border-2 border-amber-400 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-pop text-white">
+            <div class="bg-gradient-to-r from-amber-500 via-red-600 to-amber-500 px-5 py-3 text-center border-b-2 border-amber-200">
+                <div class="text-[10px] sm:text-xs font-black tracking-widest uppercase text-amber-100">
+                    MASTER THE MATRIX. AWAKEN YOUR POWER. CONQUER THE BATTLEFIELD.
+                </div>
+                <h2 class="font-basara text-2xl sm:text-4xl text-white title-gold-stroke">
+                    THE LEGENDARY MATRIX SHINOBI
+                </h2>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto custom-scroll flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <!-- Victory Samurai Emblem & Rank Card -->
+                <div class="md:col-span-5 bg-gradient-to-b from-red-950 to-slate-950 rounded-2xl p-4 border-2 border-amber-400 text-center space-y-1.5 shadow-xl">
+                    <div class="text-5xl sm:text-6xl" id="leg-hero-icon">⚔️</div>
+                    <div class="font-basara text-lg text-amber-300" id="leg-hero-title">AKIRA • CRIMSON SAMURAI</div>
+                    <div class="font-bold text-sm text-white" id="leg-player-name">Samurai XI</div>
+                    <div class="pt-2 border-t border-amber-400/30">
+                        <span class="text-[10px] text-amber-200 uppercase block">Ranking Akhir</span>
+                        <span class="font-basara text-4xl sm:text-5xl text-amber-400" id="leg-final-rank">SSS</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 pt-1">
+                        Karya Pembelajaran oleh: <strong class="text-amber-400">Reza Suhendar</strong>
+                    </div>
+                </div>
+
+                <!-- Achievement Stats & Reflection Status -->
+                <div class="md:col-span-7 grid grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                    <div class="bg-slate-950 p-3 rounded-xl border border-amber-400/40">
+                        <span class="text-slate-400 text-[11px] block">Total Skor Permainan</span>
+                        <strong class="font-basara text-xl text-amber-400" id="leg-total-score">14,500</strong>
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-xl border border-sky-400/40">
+                        <span class="text-slate-400 text-[11px] block">Nilai Pemahaman Materi</span>
+                        <strong class="font-basara text-xl text-sky-400" id="leg-mastery-grade">92 / 100 (A)</strong>
+                    </div>
+                    <div class="bg-emerald-950/70 p-3 rounded-xl border border-emerald-500/50">
+                        <span class="text-emerald-300 text-[11px] block">Jumlah Soal Benar</span>
+                        <strong class="font-basara text-xl text-emerald-400" id="leg-correct">9 Soal</strong>
+                    </div>
+                    <div class="bg-rose-950/70 p-3 rounded-xl border border-rose-500/50">
+                        <span class="text-rose-300 text-[11px] block">Jumlah Soal Salah</span>
+                        <strong class="font-basara text-xl text-rose-400" id="leg-wrong">1 Soal</strong>
+                    </div>
+                    <div class="col-span-2 bg-emerald-950/50 p-3 rounded-xl border border-emerald-400/60 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] text-emerald-300 block">Status Penyelesaian Refleksi</span>
+                            <strong class="text-white text-xs sm:text-sm" id="leg-ref-status">✅ Shinobi Reflection Telah Dikirim & Terverifikasi</strong>
+                        </div>
+                        <span class="text-2xl">📜</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Mandatory Closing Action Buttons -->
+            <div class="bg-slate-950 px-4 py-3 border-t border-amber-500/30 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button onclick="BattleEngine.startCampaign(1)" class="btn-sengoku bg-gradient-to-r from-red-700 to-amber-600 text-white font-basara text-xs sm:text-sm py-2.5 px-3 rounded-xl">
+                    🔄 MAIN LAGI
+                </button>
+                <button onclick="AppNav.openScreen('screen-reflection')" class="btn-sengoku bg-sky-600 text-white font-basara text-xs sm:text-sm py-2.5 px-3 rounded-xl">
+                    📊 LIHAT HASIL BELAJAR
+                </button>
+                <button onclick="AppNav.openScreen('screen-menu')" class="btn-sengoku bg-slate-800 text-amber-300 font-basara text-xs sm:text-sm py-2.5 px-3 rounded-xl">
+                    🏯 KEMBALI KE MENU UTAMA
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- JAVASCRIPT MODULES: AUDIO, HEROES, MATRIKS, 3D HACK & SLASH, REFLECTION -->
+<!-- ===================================================================== -->
+<script>
+/**
+ * 1. MOBILE FULLSCREEN & LANDSCAPE HELPER
+ */
+const MobileDisplay = (() => {
+    function forceFullscreenLandscape() {
+        const el = document.documentElement;
+        try {
+            if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {});
+            }
+        } catch (e) {}
+        document.getElementById('portrait-warning').classList.remove('portrait:flex');
+        AppNav.showToast('📲', 'Mode Layar Penuh Landscape 16:9 Aktif!');
+    }
+    return { forceFullscreenLandscape };
+})();
+
+/**
+ * 2. GRAPHICS QUALITY MANAGER FOR ANDROID / iOS
+ */
+const GraphicsSettings = (() => {
+    let currentKey = 'medium';
+    const presets = {
+        low: { dpr: 1.0, enemyCount: 8, propDensity: 0.5 },
+        medium: { dpr: 1.35, enemyCount: 12, propDensity: 0.85 },
+        high: { dpr: 2.0, enemyCount: 16, propDensity: 1.0 }
+    };
+
+    function setQuality(key) {
+        currentKey = presets[key] ? key : 'medium';
+        BattleEngine.applyGraphics(presets[currentKey]);
+        AppNav.showToast('📱', `Kualitas Grafis HP: ${currentKey.toUpperCase()}`);
+    }
+
+    return {
+        get current() { return presets[currentKey]; },
+        setQuality
+    };
+})();
+
+/**
+ * 3. JAPANESE TAIKO & SHAMISEN WEB AUDIO SYNTHESIZER
+ */
+const SamuraiAudio = (() => {
+    let ctx = null;
+    let bgmOn = true;
+    let sfxOn = true;
+    let bgmTimer = null;
+    let step = 0;
+
+    function init() {
+        if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+    }
+
+    function playTone(freq, type, dur, vol = 0.14, delay = 0) {
+        if (!sfxOn) return;
+        init();
+        if (!ctx) return;
+        try {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(ctx.currentTime + delay);
+            o.stop(ctx.currentTime + delay + dur);
+        } catch (e) {}
+    }
+
+    function startBGM() {
+        if (bgmTimer || !bgmOn) return;
+        init();
+        // Japanese Hirajoshi Pentatonic Scale (D, Eb, G, A, Bb)
+        const scale = [146.83, 155.56, 196.00, 220.00, 233.08, 293.66, 220.00, 196.00];
+        bgmTimer = setInterval(() => {
+            if (!bgmOn || !ctx) return;
+            try {
+                // Shamisen Pluck
+                const f = scale[step % scale.length];
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(f, ctx.currentTime);
+                g.gain.setValueAtTime(0.032, ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+                o.connect(g);
+                g.connect(ctx.destination);
+                o.start();
+                o.stop(ctx.currentTime + 0.19);
+
+                // Taiko Drum Beat on every 2nd step
+                if (step % 2 === 0) {
+                    const tOsc = ctx.createOscillator();
+                    const tGain = ctx.createGain();
+                    tOsc.type = 'sine';
+                    tOsc.frequency.setValueAtTime(step % 4 === 0 ? 92 : 68, ctx.currentTime);
+                    tOsc.frequency.exponentialRampToValueAtTime(34, ctx.currentTime + 0.2);
+                    tGain.gain.setValueAtTime(0.09, ctx.currentTime);
+                    tGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+                    tOsc.connect(tGain);
+                    tGain.connect(ctx.destination);
+                    tOsc.start();
+                    tOsc.stop(ctx.currentTime + 0.23);
+                }
+                step++;
+            } catch (e) {}
+        }, 230);
+    }
+
+    function toggleBGM() {
+        bgmOn = !bgmOn;
+        const label = `🥁 Taiko BGM: ${bgmOn ? 'ON' : 'OFF'}`;
+        document.getElementById('btn-toggle-bgm').textContent = label;
+        const pBtn = document.getElementById('pause-bgm-btn');
+        if (pBtn) pBtn.textContent = label;
+        if (bgmOn) startBGM(); else if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    }
+
+    function toggleSFX() {
+        sfxOn = !sfxOn;
+        document.getElementById('btn-toggle-sfx').textContent = `🔊 Efek Pedang: ${sfxOn ? 'ON' : 'OFF'}`;
+        const pBtn = document.getElementById('pause-sfx-btn');
+        if (pBtn) pBtn.textContent = `🔊 SFX: ${sfxOn ? 'ON' : 'OFF'}`;
+    }
+
+    return {
+        init, startBGM, toggleBGM, toggleSFX,
+        playSlash: () => { playTone(520, 'sawtooth', 0.11, 0.15, 0); playTone(260, 'triangle', 0.14, 0.15, 0.04); },
+        playHeavy: () => { playTone(140, 'sawtooth', 0.25, 0.24, 0); playTone(80, 'sine', 0.3, 0.25, 0.05); },
+        playSkill: () => { playTone(440, 'triangle', 0.16, 0.2, 0); playTone(660, 'triangle', 0.22, 0.22, 0.08); },
+        playBasara: () => [293.66, 392.00, 440.00, 587.33, 783.99].forEach((f, i) => playTone(f, 'sawtooth', 0.32, 0.22, i * 0.08)),
+        playCorrect: () => [523.25, 659.25, 783.99].forEach((f, i) => playTone(f, 'triangle', 0.18, 0.22, i * 0.09)),
+        playWrong: () => { playTone(185, 'sawtooth', 0.22, 0.2, 0); playTone(145, 'sawtooth', 0.28, 0.2, 0.14); },
+        playVictory: () => [440, 554.37, 659.25, 880].forEach((f, i) => playTone(f, 'triangle', 0.3, 0.24, i * 0.14))
+    };
+})();
+
+/**
+ * 4. 4 ORIGINAL SAMURAI HEROES DATA & SELECTION CONTROLLER
+ */
+const SAMURAI_HEROES = [
+    {
+        id: 'akira',
+        name: 'AKIRA',
+        title: 'Crimson Matrix Samurai',
+        weapon: 'Twin Katana (Pedang Kembar)',
+        armorHex: 0xdc2626,
+        trimHex: 0xfacc15,
+        emblem: '⚔️',
+        atk: 85, spd: 96, def: 75,
+        skillName: 'Crimson Matrix Slash',
+        basaraName: 'INFERNO DETERMINANT STORM',
+        desc: 'Pendekar berarmor merah menyala dengan kecepatan tebasan ganda yang membelah barisan musuh.'
+    },
+    {
+        id: 'ryujin',
+        name: 'RYUJIN',
+        title: 'Azure Dragon Warlord',
+        weapon: 'Odachi Greatblade (Pedang Besar)',
+        armorHex: 0x1d4ed8,
+        trimHex: 0x38bdf8,
+        emblem: '🐉',
+        atk: 98, spd: 74, def: 88,
+        skillName: 'Dragon Determinant Cleave',
+        basaraName: 'AZURE DRAGON OBLITERATION',
+        desc: 'Panglima naga biru dengan pedang raksasa yang menghancurkan puluhan musuh dalam satu ayunan.'
+    },
+    {
+        id: 'kenshiro',
+        name: 'KENSHIRO',
+        title: 'Iron Identity Guardian',
+        weapon: 'Jumonji Spear (Tombak Salib)',
+        armorHex: 0x15803d,
+        trimHex: 0xfbbf24,
+        emblem: '🛡️',
+        atk: 82, spd: 80, def: 98,
+        skillName: 'Iron Identity Bastion',
+        basaraName: 'UNBREAKABLE MATRIX PHALANX',
+        desc: 'Ksatria tombak berlapis baja zamrud dengan pertahanan kokoh bagaikan matriks identitas.'
+    },
+    {
+        id: 'haruka',
+        name: 'HARUKA',
+        title: 'Sakura Transpose Dancer',
+        weapon: 'Tessen War Fan & Naginata',
+        armorHex: 0xdb2777,
+        trimHex: 0xfde047,
+        emblem: '🌸',
+        atk: 88, spd: 92, def: 78,
+        skillName: 'Sakura Transpose Storm',
+        basaraName: 'THOUSAND PETAL MATRIX FINALE',
+        desc: 'Ahli strategi kipas perang & naginata yang mengisi BASARA Gauge lebih cepat setiap kombo.'
+    }
+];
+
+const HeroRoster = (() => {
+    let selectedIdx = 0;
+    let previewAngle = 0.35;
+
+    function initDragRotate() {
+        const zone = document.getElementById('hero-rotate-zone');
+        if (!zone) return;
+        let dragging = false;
+        let lastX = 0;
+
+        const start = (x) => { dragging = true; lastX = x; };
+        const move = (x) => {
+            if (!dragging) return;
+            previewAngle += (x - lastX) * 0.015;
+            lastX = x;
+        };
+        const end = () => { dragging = false; };
+
+        zone.addEventListener('touchstart', (e) => start(e.touches[0].clientX), { passive: true });
+        zone.addEventListener('touchmove', (e) => move(e.touches[0].clientX), { passive: true });
+        zone.addEventListener('touchend', end);
+        zone.addEventListener('mousedown', (e) => start(e.clientX));
+        window.addEventListener('mousemove', (e) => move(e.clientX));
+        window.addEventListener('mouseup', end);
+    }
+
+    function render() {
+        const h = SAMURAI_HEROES[selectedIdx];
+        document.getElementById('menu-active-hero').textContent = `${h.name} (${h.weapon.split(' ')[0]})`;
+
+        document.getElementById('hero-detail-panel').innerHTML = `
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-extrabold text-amber-300 uppercase">${h.title}</span>
+                    <h3 class="font-basara text-2xl text-white">${h.emblem} ${h.name}</h3>
+                </div>
+                <span class="px-2.5 py-0.5 rounded bg-red-700 text-amber-200 font-bold text-[10px]">${h.weapon}</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-snug">${h.desc}</p>
+            <div class="space-y-1.5 text-[11px] font-bold pt-1">
+                <div><div class="flex justify-between"><span>⚔️ Kekuatan (ATK)</span><span>${h.atk}</span></div><div class="h-1.5 bg-slate-800 rounded-full"><div class="h-full bg-red-500 rounded-full" style="width:${h.atk}%"></div></div></div>
+                <div><div class="flex justify-between"><span>💨 Kecepatan (SPD)</span><span>${h.spd}</span></div><div class="h-1.5 bg-slate-800 rounded-full"><div class="h-full bg-sky-400 rounded-full" style="width:${h.spd}%"></div></div></div>
+                <div><div class="flex justify-between"><span>🛡️ Pertahanan (DEF)</span><span>${h.def}</span></div><div class="h-1.5 bg-slate-800 rounded-full"><div class="h-full bg-emerald-400 rounded-full" style="width:${h.def}%"></div></div></div>
+            </div>
+            <div class="bg-red-950/70 border border-amber-400/50 p-2 rounded-xl text-[11px]">
+                <div class="text-amber-300 font-bold">🌀 Skill: ${h.skillName}</div>
+                <div class="text-yellow-200 font-bold">🔥 BASARA: ${h.basaraName}</div>
+            </div>
+        `;
+
+        document.getElementById('hero-cards-row').innerHTML = SAMURAI_HEROES.map((hero, idx) => {
+            const active = idx === selectedIdx;
+            return `
+                <button onclick="HeroRoster.select(${idx})" class="p-2.5 rounded-2xl border-2 ${active ? 'border-amber-400 bg-red-950/95 ring-2 ring-amber-400' : 'border-slate-700 bg-slate-950/90'} text-left text-white transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="font-basara text-sm sm:text-base text-amber-300">${hero.name}</span>
+                        <span class="text-lg">${hero.emblem}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-300 truncate">${hero.weapon}</div>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function select(idx) {
+        selectedIdx = idx;
+        SamuraiAudio.playSlash();
+        BattleEngine.rebuildPlayerSamurai(SAMURAI_HEROES[selectedIdx]);
+        render();
+    }
+
+    return {
+        get current() { return SAMURAI_HEROES[selectedIdx]; },
+        get angle() { return previewAngle; },
+        set angle(v) { previewAngle = v; },
+        initDragRotate,
+        render,
+        select
+    };
+})();
+
+/**
+ * 5. HELPER RENDERING VISUAL MATRIX BRACKETS IN HTML
+ */
+function renderMatrixHTML(rows) {
+    const cols = rows[0].length;
+    const flat = rows.flat().map(v => `<span>${v}</span>`).join('');
+    return `<span class="mtx-wrap"><span class="mtx-grid" style="grid-template-columns: repeat(${cols}, minmax(18px, auto));">${flat}</span></span>`;
+}
+
+/**
+ * 6. KITAB GULUNGAN MATERI MATRIKS KELAS XI SMA (A - F + LATIHAN)
+ */
+const MatrixScroll = (() => {
+    let page = 0;
+
+    const chapters = [
+        {
+            tag: 'A. PENGERTIAN, ORDO & ELEMEN MATRIKS',
+            title: 'Konsep Dasar Matriks, Notasi, Ordo, dan Elemen',
+            html: `
+                <div class="space-y-3 text-xs sm:text-sm md:text-base leading-relaxed">
+                    <div class="bg-amber-500/15 border-l-4 border-amber-400 p-3.5 rounded-r-xl">
+                        <strong class="text-amber-300">Pengertian Matriks:</strong><br>
+                        <strong>Matriks</strong> adalah susunan bilangan yang diatur menurut <strong>baris</strong> (mendatar) dan <strong>kolom</strong> (tegak) dalam tanda kurung biasa atau kurung siku, serta dilambangkan dengan huruf kapital (A, B, C, ...).
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-700">
+                            <div class="font-bold text-sky-400 mb-1">Contoh Matriks A berordo 2 × 3:</div>
+                            <div class="text-center py-2">
+                                A = ${renderMatrixHTML([[2, -1, 5], [4, 0, 7]])}
+                            </div>
+                            <p class="text-xs text-slate-300">Matriks A memiliki <strong>2 baris</strong> dan <strong>3 kolom</strong>, sehingga <strong>ordo matriks A adalah 2 × 3</strong> (ditulis A<sub>2×3</sub>).</p>
+                        </div>
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-700 space-y-1 text-xs sm:text-sm">
+                            <div class="font-bold text-amber-400">Menentukan Elemen (a<sub>ij</sub>):</div>
+                            <p>• <strong>a<sub>11</sub></strong> (baris 1, kolom 1) = <strong>2</strong></p>
+                            <p>• <strong>a<sub>13</sub></strong> (baris 1, kolom 3) = <strong>5</strong></p>
+                            <p>• <strong>a<sub>21</sub></strong> (baris 2, kolom 1) = <strong>4</strong></p>
+                            <p>• <strong>a<sub>23</sub></strong> (baris 2, kolom 3) = <strong>7</strong></p>
+                        </div>
+                    </div>
+                </div>
+            `
+        },
+        {
+            tag: 'B. JENIS MATRIKS & TRANSPOSE MATRIKS (Aᵀ)',
+            title: 'Jenis-Jenis Matriks & Operasi Transpose',
+            html: `
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-700">
+                            <div class="font-bold text-amber-400">Matriks Identitas (I)</div>
+                            <div class="py-1 text-center">I = ${renderMatrixHTML([[1, 0], [0, 1]])}</div>
+                            <p class="text-[11px] text-slate-300">Diagonal utama bernilai 1 dan elemen lainnya 0.</p>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-700">
+                            <div class="font-bold text-sky-400">Matriks Diagonal</div>
+                            <div class="py-1 text-center">D = ${renderMatrixHTML([[3, 0], [0, -2]])}</div>
+                            <p class="text-[11px] text-slate-300">Semua elemen di luar diagonal utama bernilai 0.</p>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-700">
+                            <div class="font-bold text-emerald-400">Matriks Persegi</div>
+                            <div class="py-1 text-center">P = ${renderMatrixHTML([[4, 1], [2, 6]])}</div>
+                            <p class="text-[11px] text-slate-300">Banyak baris sama dengan banyak kolom (n × n).</p>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-amber-400/50">
+                        <strong class="text-amber-300">Transpose Matriks (Aᵀ):</strong> Menukar elemen <strong>baris menjadi kolom</strong> dan sebaliknya.<br>
+                        <div class="mt-2">
+                            Jika A = ${renderMatrixHTML([[1, 2, 3], [4, 5, 6]])} (ordo 2×3), maka <strong>Aᵀ</strong> = ${renderMatrixHTML([[1, 4], [2, 5], [3, 6]])} (ordo 3×2).
+                        </div>
+                    </div>
+                </div>
+            `
+        },
+        {
+            tag: 'C. KESAMAAN DUA MATRIKS',
+            title: 'Syarat dan Penerapan Kesamaan Dua Matriks',
+            html: `
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="bg-sky-500/15 border-l-4 border-sky-400 p-3.5 rounded-r-xl">
+                        <strong class="text-sky-300">Syarat Kesamaan Matriks (A = B):</strong><br>
+                        Dua matriks A dan B dikatakan <strong>sama (A = B)</strong> jika dan hanya jika:<br>
+                        1. Keduanya memiliki <strong>ordo yang sama</strong>.<br>
+                        2. Semua <strong>elemen yang seletak bernilai sama</strong> (a<sub>ij</sub> = b<sub>ij</sub>).
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
+                        <div class="font-bold text-amber-400">📝 Contoh Soal & Pembahasan:</div>
+                        <div>Diketahui ${renderMatrixHTML([['2x', 4], [3, 'y + 1']])} = ${renderMatrixHTML([[6, 4], [3, 5]])}. Tentukan nilai x + y!</div>
+                        <p>• Elemen baris 1 kolom 1: 2x = 6 → <strong>x = 3</strong>.</p>
+                        <p>• Elemen baris 2 kolom 2: y + 1 = 5 → <strong>y = 4</strong>.</p>
+                        <p>• Jadi, x + y = 3 + 4 = <strong>7</strong>.</p>
+                    </div>
+                </div>
+            `
+        },
+        {
+            tag: 'D. PENJUMLAHAN & PENGURANGAN MATRIKS',
+            title: 'Operasi Penjumlahan dan Pengurangan Matriks',
+            html: `
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="bg-emerald-500/15 border-l-4 border-emerald-400 p-3.5 rounded-r-xl">
+                        <strong class="text-emerald-300">Aturan Utama:</strong><br>
+                        Dua matriks hanya dapat dijumlahkan atau dikurangkan jika memiliki <strong>ordo yang sama</strong>. Caranya dengan menjumlahkan atau mengurangkan <strong>elemen-elemen yang seletak</strong>.
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-700 space-y-2">
+                        <div class="font-bold text-amber-400">📝 Contoh Langkah demi Langkah:</div>
+                        <div>
+                            ${renderMatrixHTML([[4, 2], [1, 5]])} + ${renderMatrixHTML([[3, -1], [2, 4]])} = ${renderMatrixHTML([['4+3', '2+(-1)'], ['1+2', '5+4']])} = <strong>${renderMatrixHTML([[7, 1], [3, 9]])}</strong>
+                        </div>
+                    </div>
+                </div>
+            `
+        },
+        {
+            tag: 'E. PERKALIAN SKALAR & PERKALIAN MATRIKS',
+            title: 'Perkalian Skalar dan Perkalian Dua Matriks',
+            html: `
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="bg-red-500/15 border-l-4 border-red-400 p-3.5 rounded-r-xl">
+                        <strong class="text-amber-300">Syarat Perkalian Dua Matriks (A × B):</strong><br>
+                        Matriks A<sub>m×n</sub> dapat dikalikan dengan B<sub>n×p</sub> jika <strong>jumlah kolom matriks A sama dengan jumlah baris matriks B (n = n)</strong>. Hasilnya berordo <strong>m × p</strong> dengan aturan <strong>BARIS × KOLOM</strong>.
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
+                        <div class="font-bold text-sky-400">📝 Contoh Perkalian Matriks Ordo 2×2:</div>
+                        <div>
+                            ${renderMatrixHTML([[2, 1], [3, 4]])} × ${renderMatrixHTML([[5, 0], [2, 1]])} = ${renderMatrixHTML([['2(5)+1(2)', '2(0)+1(1)'], ['3(5)+4(2)', '3(0)+4(1)']])} = <strong>${renderMatrixHTML([[12, 1], [23, 4]])}</strong>
+                        </div>
+                    </div>
+                </div>
+            `
+        },
+        {
+            tag: 'F. DETERMINAN & INVERS MATRIKS ORDO 2×2',
+            title: 'Determinan dan Invers Matriks Persegi 2×2',
+            html: `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-amber-400/50 space-y-1.5">
+                        <div class="font-bold text-amber-400">1. Determinan Matriks A = ${renderMatrixHTML([['a', 'b'], ['c', 'd']])}</div>
+                        <div class="font-basara text-lg text-sky-400">det(A) = |A| = ad − bc</div>
+                        <p class="text-slate-300">Jika det(A) = 0 disebut <em>matriks singular</em> (tidak punya invers).</p>
+                    </div>
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-emerald-400/50 space-y-1.5">
+                        <div class="font-bold text-emerald-400">2. Invers Matriks (A⁻¹)</div>
+                        <div>A⁻¹ = <span class="font-bold text-amber-300">1 / (ad − bc)</span> ${renderMatrixHTML([['d', '-b'], ['-c', 'a']])}</div>
+                        <p class="text-slate-300">Tukar posisi <strong>a</strong> dan <strong>d</strong>, serta ubah tanda <strong>b</strong> dan <strong>c</strong>.</p>
+                    </div>
+                </div>
+            `
+        },
+        {
+            tag: 'G. LATIHAN MANDIRI MATRIKS (5 PILIHAN A–E)',
+            title: 'Uji Ketajaman Pedang Matematikamu!',
+            html: `
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-700">
+                        <div class="font-bold text-white mb-2">1. Diketahui matriks P = ${renderMatrixHTML([[3, -2, 4], [1, 5, 0]])}. Nilai elemen p<sub>21</sub> + p<sub>13</sub> adalah...</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="MatrixScroll.check(0, false, 'p21 = 1 dan p13 = 4, sehingga 1 + 4 = 5.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">A. 2</button>
+                            <button onclick="MatrixScroll.check(0, false, 'p21 adalah baris 2 kolom 1 (= 1), bukan -2.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">B. 3</button>
+                            <button onclick="MatrixScroll.check(0, true, 'Tepat! p21 (baris 2 kolom 1) = 1 dan p13 (baris 1 kolom 3) = 4, jadi 1 + 4 = 5.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">C. 5</button>
+                            <button onclick="MatrixScroll.check(0, false, 'p12 = -2 dan p22 = 5.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">D. 7</button>
+                            <button onclick="MatrixScroll.check(0, false, 'Jumlah seluruh elemen adalah 11.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">E. 9</button>
+                        </div>
+                        <div id="mscroll-fb-0" class="hidden mt-2 p-2 rounded-lg font-semibold"></div>
+                    </div>
+
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-700">
+                        <div class="font-bold text-white mb-2">2. Jika A berordo 3 × 2 dan B berordo 2 × 4, maka ordo hasil perkalian A × B adalah...</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="MatrixScroll.check(1, false, 'Ordo hasil adalah baris A × kolom B.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">A. 2 × 2</button>
+                            <button onclick="MatrixScroll.check(1, false, 'Baris A = 3, bukan 2.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">B. 2 × 3</button>
+                            <button onclick="MatrixScroll.check(1, true, 'Benar! (3 × 2) · (2 × 4) menghasilkan matriks berordo 3 × 4.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">C. 3 × 4</button>
+                            <button onclick="MatrixScroll.check(1, false, 'Perkalian matriks tidak bersifat komutatif.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">D. 4 × 3</button>
+                            <button onclick="MatrixScroll.check(1, false, 'Angka 2 pada kolom A dan baris B melebur.')" class="px-3 py-1.5 rounded-lg bg-slate-800 font-bold">E. 3 × 2</button>
+                        </div>
+                        <div id="mscroll-fb-1" class="hidden mt-2 p-2 rounded-lg font-semibold"></div>
+                    </div>
+                </div>
+            `
+        }
+    ];
+
+    function render() {
+        const c = chapters[page];
+        document.getElementById('mat-body').innerHTML = `
+            <div class="animate-pop">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[11px] mb-1.5">${c.tag}</span>
+                <h3 class="font-basara text-lg sm:text-2xl text-white mb-2.5">${c.title}</h3>
+                ${c.html}
+            </div>
+        `;
+        document.getElementById('mat-dots').innerHTML = chapters.map((_, i) => `
+            <button onclick="MatrixScroll.goTo(${i})" class="h-2 rounded-full transition-all ${i === page ? 'w-6 bg-amber-400' : 'w-2 bg-white/30'}"></button>
+        `).join('');
+
+        document.getElementById('btn-mat-prev').disabled = page === 0;
+        const nextBtn = document.getElementById('btn-mat-next');
+        if (page === chapters.length - 1) {
+            nextBtn.textContent = '⚔️ MULAI PERANG ➡';
+            nextBtn.onclick = () => BattleEngine.startCampaign(1);
+        } else {
+            nextBtn.textContent = 'SELANJUTNYA ➡';
+            nextBtn.onclick = () => MatrixScroll.next();
+        }
+    }
+
+    function next() { if (page < chapters.length - 1) { page++; render(); } }
+    function prev() { if (page > 0) { page--; render(); } }
+    function goTo(i) { page = i; render(); }
+
+    function check(idx, ok, text) {
+        const el = document.getElementById(`mscroll-fb-${idx}`);
+        el.classList.remove('hidden', 'bg-emerald-950', 'text-emerald-300', 'bg-rose-950', 'text-rose-300');
+        el.classList.add(ok ? 'bg-emerald-950' : 'bg-rose-950', ok ? 'text-emerald-300' : 'text-rose-300');
+        el.textContent = (ok ? '✅ ' : '❌ ') + text;
+        if (ok) SamuraiAudio.playCorrect(); else SamuraiAudio.playWrong();
+    }
+
+    return { render, next, prev, goTo, check };
+})();
+
+/**
+ * 7. 5 SENGOKU CAMPAIGN STAGES & MATRIX QUESTION BANK (5 OPTIONS A - E)
+ */
+const STAGES_DATA = {
+    1: {
+        stage: 1,
+        name: 'BABAK 1: LEMBAH PERANG OWARI',
+        topic: 'Pengertian, Ordo & Elemen Matriks',
+        bossName: 'JENDERAL KURODA',
+        skyHex: 0x1e293b, fogHex: 0x334155, groundHex: 0x365314, accentHex: 0xdc2626,
+        targetKOs: 8,
+        questions: [
+            {
+                q: `Diketahui matriks A = ${renderMatrixHTML([[5, -3, 8], [2, 7, -1]])}. Ordo dari matriks A adalah...`,
+                options: ['3 × 2', '2 × 3', '2 × 2', '3 × 3', '1 × 6'],
+                answer: 1,
+                exp: 'Matriks A memiliki 2 baris (mendatar) dan 3 kolom (tegak), sehingga ordonya adalah 2 × 3.'
+            },
+            {
+                q: `Pada matriks B = ${renderMatrixHTML([[4, 9, -2], [6, 1, 7], [0, -5, 3]])}, nilai elemen b<sub>23</sub> adalah...`,
+                options: ['9', '6', '7', '-5', '1'],
+                answer: 2,
+                exp: 'Elemen b₂₃ berarti baris ke-2 dan kolom ke-3, yaitu angka 7.'
+            },
+            {
+                q: `Jika matriks C = ${renderMatrixHTML([[2, 4], [6, 8], [10, 12]])}, berapakah nilai c<sub>31</sub> − c<sub>12</sub>?`,
+                options: ['2', '4', '6', '8', '10'],
+                answer: 2,
+                exp: 'c₃₁ (baris 3 kolom 1) = 10 dan c₁₂ (baris 1 kolom 2) = 4. Maka 10 − 4 = 6.'
+            }
+        ]
+    },
+    2: {
+        stage: 2,
+        name: 'BABAK 2: HUTAN BAMBU BERKABUT',
+        topic: 'Jenis-Jenis Matriks & Transpose Matriks',
+        bossName: 'PANGLIMA KAGEMORI',
+        skyHex: 0x064e3b, fogHex: 0x10b981, groundHex: 0x14532d, accentHex: 0x38bdf8,
+        targetKOs: 10,
+        questions: [
+            {
+                q: `Transpose dari matriks P = ${renderMatrixHTML([[1, 3, 5], [2, 4, 6]])} adalah Pᵀ = ...`,
+                options: [
+                    renderMatrixHTML([[6, 4, 2], [5, 3, 1]]),
+                    renderMatrixHTML([[1, 2], [3, 4], [5, 6]]),
+                    renderMatrixHTML([[2, 1], [4, 3], [6, 5]]),
+                    renderMatrixHTML([[1, 3], [5, 2], [4, 6]]),
+                    renderMatrixHTML([[5, 3, 1], [6, 4, 2]])
+                ],
+                answer: 1,
+                exp: 'Transpose menukar baris menjadi kolom: baris 1 [1, 3, 5] menjadi kolom 1, dan baris 2 [2, 4, 6] menjadi kolom 2.'
+            },
+            {
+                q: 'Matriks persegi yang semua elemen pada diagonal utamanya bernilai 1 dan elemen lainnya bernilai 0 disebut...',
+                options: ['Matriks Nol', 'Matriks Baris', 'Matriks Identitas', 'Matriks Segitiga Atas', 'Matriks Skalar'],
+                answer: 2,
+                exp: 'Matriks Identitas (I) adalah matriks persegi dengan diagonal utama bernilai 1 dan elemen lain 0.'
+            },
+            {
+                q: 'Jika matriks M berordo 4 × 3, maka ordo dari matriks transposenya (Mᵀ) adalah...',
+                options: ['4 × 3', '3 × 4', '4 × 4', '3 × 3', '1 × 12'],
+                answer: 1,
+                exp: 'Jika M berordo m × n, maka Mᵀ berordo n × m. Jadi dari 4 × 3 menjadi 3 × 4.'
+            }
+        ]
+    },
+    3: {
+        stage: 3,
+        name: 'BABAK 3: GERBANG KASTIL TAKEDA',
+        topic: 'Kesamaan Dua Matriks',
+        bossName: 'SHOGUN TAKEDA-KAGE',
+        skyHex: 0x312e81, fogHex: 0x4338ca, groundHex: 0x1e1b4b, accentHex: 0xfacc15,
+        targetKOs: 12,
+        questions: [
+            {
+                q: `Diketahui kesamaan matriks ${renderMatrixHTML([['3x', 5], [2, 'y - 2']])} = ${renderMatrixHTML([[12, 5], [2, 6]])}. Nilai dari x + y adalah...`,
+                options: ['8', '10', '12', '14', '16'],
+                answer: 2,
+                exp: '3x = 12 → x = 4; dan y − 2 = 6 → y = 8. Sehingga x + y = 4 + 8 = 12.'
+            },
+            {
+                q: `Jika ${renderMatrixHTML([['2a + 1', 7], [4, 9]])} = ${renderMatrixHTML([[9, 7], ['b', 9]])}, maka nilai a × b adalah...`,
+                options: ['8', '12', '16', '20', '24'],
+                answer: 2,
+                exp: '2a + 1 = 9 → 2a = 8 → a = 4. Sedangkan b = 4. Jadi a × b = 4 × 4 = 16.'
+            },
+            {
+                q: `Diketahui A = ${renderMatrixHTML([[2, 6], [8, 10]])} dan B = ${renderMatrixHTML([[2, '2p'], ['4q', 10]])}. Jika A = B, nilai p + q adalah...`,
+                options: ['3', '4', '5', '6', '7'],
+                answer: 2,
+                exp: '2p = 6 → p = 3, dan 4q = 8 → q = 2. Maka p + q = 3 + 2 = 5.'
+            }
+        ]
+    },
+    4: {
+        stage: 4,
+        name: 'BABAK 4: BENTENG API SEKIGAHARA',
+        topic: 'Penjumlahan & Pengurangan Matriks',
+        bossName: 'PANGLIMA API NOBUNAGA',
+        skyHex: 0x7f1d1d, fogHex: 0xb91c1c, groundHex: 0x450a0a, accentHex: 0xf97316,
+        targetKOs: 14,
+        questions: [
+            {
+                q: `Hasil dari ${renderMatrixHTML([[5, 3], [2, 7]])} + ${renderMatrixHTML([[4, -1], [6, 2]])} adalah...`,
+                options: [
+                    renderMatrixHTML([[9, 4], [8, 9]]),
+                    renderMatrixHTML([[9, 2], [8, 9]]),
+                    renderMatrixHTML([[1, 4], [-4, 5]]),
+                    renderMatrixHTML([[9, 2], [4, 9]]),
+                    renderMatrixHTML([[20, -3], [12, 14]])
+                ],
+                answer: 1,
+                exp: 'Jumlahkan elemen seletak: [5+4, 3+(-1)] = [9, 2] dan [2+6, 7+2] = [8, 9].'
+            },
+            {
+                q: `Hasil dari ${renderMatrixHTML([[8, 4], [6, 10]])} − ${renderMatrixHTML([[3, 5], [2, 4]])} adalah...`,
+                options: [
+                    renderMatrixHTML([[11, 9], [8, 14]]),
+                    renderMatrixHTML([[5, 1], [4, 6]]),
+                    renderMatrixHTML([[5, -1], [4, 6]]),
+                    renderMatrixHTML([[5, -1], [8, 6]]),
+                    renderMatrixHTML([[-5, 1], [-4, -6]])
+                ],
+                answer: 2,
+                exp: 'Kurangkan elemen seletak: 8−3 = 5, 4−5 = −1, 6−2 = 4, dan 10−4 = 6.'
+            },
+            {
+                q: `Jika A = ${renderMatrixHTML([[2, 1], [3, 4]])}, maka hasil perkalian skalar 3A adalah...`,
+                options: [
+                    renderMatrixHTML([[5, 4], [6, 7]]),
+                    renderMatrixHTML([[6, 3], [9, 12]]),
+                    renderMatrixHTML([[6, 1], [3, 12]]),
+                    renderMatrixHTML([[8, 1], [27, 64]]),
+                    renderMatrixHTML([[3, 6], [12, 9]])
+                ],
+                answer: 1,
+                exp: 'Kalikan setiap elemen matriks A dengan skalar 3: 3×2=6, 3×1=3, 3×3=9, 3×4=12.'
+            }
+        ]
+    },
+    5: {
+        stage: 5,
+        name: 'BABAK 5: SINGGASANA KAISAR MATRIKS',
+        topic: 'Perkalian Matriks & Penerapannya',
+        bossName: 'KAISAR MATRIKS ODA-SHINOBI',
+        skyHex: 0x090d16, fogHex: 0x311042, groundHex: 0x18181b, accentHex: 0xfacc15,
+        targetKOs: 16,
+        questions: [
+            {
+                q: `Hasil perkalian matriks ${renderMatrixHTML([[2, 3], [1, 4]])} × ${renderMatrixHTML([[1, 2], [3, 0]])} adalah...`,
+                options: [
+                    renderMatrixHTML([[2, 6], [3, 0]]),
+                    renderMatrixHTML([[11, 4], [13, 2]]),
+                    renderMatrixHTML([[9, 4], [13, 2]]),
+                    renderMatrixHTML([[11, 2], [13, 4]]),
+                    renderMatrixHTML([[4, 5], [4, 4]])
+                ],
+                answer: 1,
+                exp: 'Baris 1 × Kolom 1 = 2(1)+3(3) = 11; Baris 1 × Kolom 2 = 2(2)+3(0) = 4; Baris 2 × Kolom 1 = 1(1)+4(3) = 13; Baris 2 × Kolom 2 = 1(2)+4(0) = 2.'
+            },
+            {
+                q: 'Matriks P berordo 2 × 3 dan matriks Q berordo 3 × 2. Ordo matriks hasil perkalian P × Q adalah...',
+                options: ['3 × 3', '2 × 3', '3 × 2', '2 × 2', '6 × 6'],
+                answer: 3,
+                exp: 'P₂ₓ₃ × Q₃ₓ₂ menghasilkan matriks berordo 2 × 2.'
+            },
+            {
+                q: `Determinan dari matriks K = ${renderMatrixHTML([[4, 3], [2, 5]])} adalah...`,
+                options: ['10', '14', '20', '26', '-14'],
+                answer: 1,
+                exp: 'det(K) = ad − bc = (4 × 5) − (3 × 2) = 20 − 6 = 14.'
+            }
+        ]
+    }
+};
+
+/**
+ * 8. MULTI-TOUCH VIRTUAL JOYSTICK & ACTION BUTTON CONTROLLER
+ */
+const MobilePad = (() => {
+    const stick = { x: 0, z: 0 };
+
+    function initJoystick() {
+        const zone = document.getElementById('virtual-joystick-zone');
+        const knob = document.getElementById('virtual-joystick-knob');
+        if (!zone || !knob) return;
+
+        let touchId = null;
+        const maxDist = 42;
+
+        const updatePos = (clientX, clientY) => {
+            const rect = zone.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxDist) {
+                dx = (dx / dist) * maxDist;
+                dy = (dy / dist) * maxDist;
+            }
+            knob.style.transform = `translate(${dx}px, ${dy}px)`;
+            stick.x = dx / maxDist;
+            stick.z = dy / maxDist;
+        };
+
+        const resetStick = () => {
+            touchId = null;
+            knob.style.transform = 'translate(0px, 0px)';
+            stick.x = 0;
+            stick.z = 0;
+        };
+
+        zone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const t = e.changedTouches[0];
+            touchId = t.identifier;
+            updatePos(t.clientX, t.clientY);
+        }, { passive: false });
+
+        zone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === touchId) {
+                    updatePos(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                }
+            }
+        }, { passive: false });
+
+        zone.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === touchId) resetStick();
+            }
+        });
+        zone.addEventListener('touchcancel', resetStick);
+    }
+
+    function bindButton(id, actionFn) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const press = (e) => {
+            e.preventDefault();
+            el.classList.add('pressed');
+            actionFn();
+        };
+        const release = (e) => {
+            e.preventDefault();
+            el.classList.remove('pressed');
+        };
+        el.addEventListener('touchstart', press, { passive: false });
+        el.addEventListener('touchend', release, { passive: false });
+        el.addEventListener('touchcancel', release, { passive: false });
+        el.addEventListener('mousedown', press);
+        el.addEventListener('mouseup', release);
+        el.addEventListener('mouseleave', release);
+    }
+
+    function init() {
+        initJoystick();
+        bindButton('tbtn-attack', () => BattleEngine.normalAttack());
+        bindButton('tbtn-heavy', () => BattleEngine.heavyAttack());
+        bindButton('tbtn-dash', () => BattleEngine.dashMove());
+        bindButton('tbtn-jump', () => BattleEngine.jumpMove());
+        bindButton('tbtn-skill', () => BattleEngine.useMatrixSkill());
+    }
+
+    return { init, stick };
+})();
+
+/**
+ * 9. 3D SENGOKU HACK & SLASH BATTLE ENGINE (THREE.JS)
+ */
+const BattleEngine = (() => {
+    let scene, camera, renderer;
+    let worldGroup = null;
+    let playerGroup = null;
+    let weaponPivot = null;
+    let enemies = [];
+    let bossObj = null;
+    let slashArcs = [];
+
+    const ARENA_RADIUS = 56;
+
+    const state = {
+        mode: 'SHOWCASE', // 'SHOWCASE' | 'HERO_SELECT' | 'PLAYING' | 'PAUSED'
+        stage: 1,
+        hp: 100,
+        maxHp: 100,
+        basara: 50,
+        koStage: 0,
+        koTotal: 0,
+        combo: 0,
+        comboTimer: 0,
+        score: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        pos: new THREE.Vector3(0, 0, 12),
+        velY: 0,
+        onGround: true,
+        yaw: Math.PI,
+        dashTimer: 0,
+        swingTimer: 0,
+        bossSpawned: false,
+        sealGateTriggered: false
+    };
+
+    const keys = { w: false, a: false, s: false, d: false };
+
+    function init() {
+        const canvas = document.getElementById('three-canvas');
+        const root = document.getElementById('game-root');
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(58, root.clientWidth / root.clientHeight, 0.5, 420);
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(root.clientWidth, root.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, GraphicsSettings.current.dpr));
+
+        const hemi = new THREE.HemisphereLight(0xffedd5, 0x1e1b4b, 1.05);
+        scene.add(hemi);
+
+        const dir = new THREE.DirectionalLight(0xfef3c7, 1.2);
+        dir.position.set(40, 85, 35);
+        scene.add(dir);
+
+        buildStageEnvironment(STAGES_DATA[1]);
+        rebuildPlayerSamurai(HeroRoster.current);
+
+        window.addEventListener('resize', onResize);
+        setupKeyboard();
+        MobilePad.init();
+        HeroRoster.initDragRotate();
+        startLoop();
+    }
+
+    function onResize() {
+        const root = document.getElementById('game-root');
+        if (!root || !renderer || !camera) return;
+        camera.aspect = root.clientWidth / root.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(root.clientWidth, root.clientHeight);
+    }
+
+    function applyGraphics(preset) {
+        if (!renderer) return;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.dpr));
+    }
+
+    function buildSamuraiMesh(armorHex, trimHex, scale = 1.0, isBoss = false) {
+        const grp = new THREE.Group();
+        const armorMat = new THREE.MeshLambertMaterial({ color: armorHex });
+        const trimMat = new THREE.MeshLambertMaterial({ color: trimHex });
+        const darkMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+
+        // Torso & Shoulder Plates (Sode)
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.65, 0.8), armorMat);
+        torso.position.y = 1.75;
+        const shoulderL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.9), trimMat);
+        shoulderL.position.set(-0.9, 2.35, 0);
+        const shoulderR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.9), trimMat);
+        shoulderR.position.set(0.9, 2.35, 0);
+
+        // Kabuto Samurai Helmet & Crescent Horn (Maedate)
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 12), darkMat);
+        head.position.y = 2.95;
+        const helm = new THREE.Mesh(new THREE.ConeGeometry(0.65, 0.55, 8), armorMat);
+        helm.position.y = 3.25;
+        const crest = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.12), trimMat);
+        crest.position.set(0, 3.4, 0.42);
+
+        // Legs
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.0, 0.48), darkMat);
+        legL.position.set(-0.35, 0.5, 0);
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.0, 0.48), darkMat);
+        legR.position.set(0.35, 0.5, 0);
+
+        // Weapon Pivot
+        const wPivot = new THREE.Group();
+        wPivot.position.set(0.95, 1.9, 0.2);
+        const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, isBoss ? 3.2 : 2.3, 0.22),
+            new THREE.MeshBasicMaterial({ color: isBoss ? 0xf87171 : 0xfef08a })
+        );
+        blade.position.set(0, isBoss ? 1.3 : 0.95, 0.4);
+        blade.rotation.x = 0.45;
+        wPivot.add(blade);
+
+        grp.add(torso, shoulderL, shoulderR, head, helm, crest, legL, legR, wPivot);
+        grp.scale.setScalar(scale);
+        return { group: grp, weaponPivot: wPivot };
+    }
+
+    function rebuildPlayerSamurai(hero) {
+        if (playerGroup) scene.remove(playerGroup);
+        const built = buildSamuraiMesh(hero.armorHex, hero.trimHex, 1.05, false);
+        playerGroup = built.group;
+        weaponPivot = built.weaponPivot;
+        playerGroup.position.copy(state.pos);
+        scene.add(playerGroup);
+    }
+
+    function buildStageEnvironment(cfg) {
+        if (worldGroup) scene.remove(worldGroup);
+        worldGroup = new THREE.Group();
+
+        scene.background = new THREE.Color(cfg.skyHex);
+        scene.fog = new THREE.Fog(cfg.fogHex, 48, 175);
+
+        // Battlefield Ground
+        const ground = new THREE.Mesh(
+            new THREE.CircleGeometry(ARENA_RADIUS + 20, 48),
+            new THREE.MeshLambertMaterial({ color: cfg.groundHex })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        worldGroup.add(ground);
+
+        // Central Stone Arena Ring
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(ARENA_RADIUS - 1.5, ARENA_RADIUS, 48),
+            new THREE.MeshBasicMaterial({ color: cfg.accentHex, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.05;
+        worldGroup.add(ring);
+
+        // Sengoku War Banners (Nobori) & Torii Gate
+        const bannerMat = new THREE.MeshLambertMaterial({ color: cfg.accentHex });
+        const poleMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+        const propCount = Math.round(16 * GraphicsSettings.current.propDensity);
+
+        for (let i = 0; i < propCount; i++) {
+            const ang = (i / propCount) * Math.PI * 2;
+            const r = ARENA_RADIUS - 2;
+            const px = Math.cos(ang) * r;
+            const pz = Math.sin(ang) * r;
+
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 8.5, 6), poleMat);
+            pole.position.set(px, 4.25, pz);
+            const flag = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.5, 1.4), bannerMat);
+            flag.position.set(px, 5.6, pz);
+            flag.rotation.y = -ang;
+            worldGroup.add(pole, flag);
+        }
+
+        // Japanese Castle Keep in North Background
+        const castleBase = new THREE.Mesh(new THREE.BoxGeometry(22, 12, 16), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+        castleBase.position.set(0, 6, -ARENA_RADIUS - 18);
+        const castleRoof = new THREE.Mesh(new THREE.ConeGeometry(18, 8, 4), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+        castleRoof.rotation.y = Math.PI / 4;
+        castleRoof.position.set(0, 15.5, -ARENA_RADIUS - 18);
+        worldGroup.add(castleBase, castleRoof);
+
+        scene.add(worldGroup);
+    }
+
+    function clearEnemies() {
+        enemies.forEach(e => scene.remove(e.mesh));
+        enemies = [];
+        if (bossObj) {
+            scene.remove(bossObj.mesh);
+            bossObj = null;
+        }
+        document.getElementById('hud-boss-box').classList.add('hidden');
+    }
+
+    function spawnEnemyWave(count) {
+        for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 16 + Math.random() * 28;
+            const built = buildSamuraiMesh(0x334155, 0x94a3b8, 0.92, false);
+            built.group.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+            scene.add(built.group);
+            enemies.push({
+                mesh: built.group,
+                hp: 40,
+                speed: 4.5 + Math.random() * 2.2,
+                knockback: new THREE.Vector3(),
+                hitCooldown: 0
+            });
+        }
+    }
+
+    function spawnStageBoss(stageCfg) {
+        if (state.bossSpawned) return;
+        state.bossSpawned = true;
+        SamuraiAudio.playBasara();
+
+        const built = buildSamuraiMesh(0x7f1d1d, 0xfacc15, 1.55, true);
+        built.group.position.set(0, 0, -24);
+        scene.add(built.group);
+
+        const maxBossHp = 220 + stageCfg.stage * 45;
+        bossObj = {
+            mesh: built.group,
+            weaponPivot: built.weaponPivot,
+            hp: maxBossHp,
+            maxHp: maxBossHp,
+            knockback: new THREE.Vector3(),
+            attackCd: 2.0
+        };
+
+        document.getElementById('hud-boss-box').classList.remove('hidden');
+        document.getElementById('hud-boss-name').textContent = `👹 ${stageCfg.bossName}`;
+        document.getElementById('hud-mission-objective').textContent = `Kalahkan ${stageCfg.bossName} dengan Jurus Matriks!`;
+        AppNav.showToast('👹', `BOS WILAYAH MUNCUL: ${stageCfg.bossName}!`);
+
+        // Trigger Boss Matrix Seal Quiz!
+        setTimeout(() => {
+            if (state.mode === 'PLAYING' && bossObj) {
+                state.mode = 'PAUSED';
+                MatrixQuiz.openQuiz(state.stage, `SEGEL BOS: ${stageCfg.bossName}`);
+            }
+        }, 1200);
+    }
+
+    function startCampaign(stageNum = 1) {
+        SamuraiAudio.init();
+        SamuraiAudio.startBGM();
+
+        if (stageNum === 1) {
+            state.koTotal = 0;
+            state.score = 0;
+            state.correctCount = 0;
+            state.wrongCount = 0;
+        }
+
+        state.stage = stageNum;
+        state.hp = 100;
+        state.basara = 55;
+        state.koStage = 0;
+        state.combo = 0;
+        state.pos.set(0, 0, 18);
+        state.velY = 0;
+        state.onGround = true;
+        state.yaw = Math.PI;
+        state.bossSpawned = false;
+        state.sealGateTriggered = false;
+
+        const cfg = STAGES_DATA[stageNum] || STAGES_DATA[1];
+        buildStageEnvironment(cfg);
+        rebuildPlayerSamurai(HeroRoster.current);
+        clearEnemies();
+        spawnEnemyWave(GraphicsSettings.current.enemyCount);
+
+        document.getElementById('hud-hero-name').textContent = `${HeroRoster.current.emblem} ${HeroRoster.current.name}`;
+        document.getElementById('hud-stage-title').textContent = cfg.name;
+        document.getElementById('hud-mission-objective').textContent = `Kalahkan ${cfg.targetKOs} Prajurit Musuh (${cfg.topic})`;
+
+        state.mode = 'PLAYING';
+        AppNav.openScreen('hud-battle');
+        updateHUD();
+        AppNav.showToast('⚔️', `${cfg.name} — SERBU!`);
+    }
+
+    function spawnSlashVisual(colorHex, radius = 4.2) {
+        const arc = new THREE.Mesh(
+            new THREE.RingGeometry(radius * 0.45, radius, 24, 1, 0, Math.PI * 1.25),
+            new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        arc.rotation.x = -Math.PI / 2;
+        arc.rotation.z = -state.yaw - Math.PI * 0.6;
+        arc.position.set(state.pos.x, state.pos.y + 1.4, state.pos.z);
+        scene.add(arc);
+        slashArcs.push({ mesh: arc, life: 0.24 });
+    }
+
+    function performMeleeHit(range, damage, basaraGain, knockForce, colorHex) {
+        state.swingTimer = 0.26;
+        spawnSlashVisual(colorHex, range);
+
+        const forward = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        let hitSomething = false;
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            const toE = e.mesh.position.clone().sub(state.pos);
+            const dist = toE.length();
+            if (dist <= range) {
+                toE.normalize();
+                if (forward.dot(toE) > -0.25 || dist < 3.0) {
+                    hitSomething = true;
+                    e.hp -= damage;
+                    e.knockback.copy(toE).multiplyScalar(knockForce);
+                    e.knockback.y = 6.5;
+
+                    if (e.hp <= 0) {
+                        scene.remove(e.mesh);
+                        enemies.splice(i, 1);
+                        state.koStage++;
+                        state.koTotal++;
+                        state.score += 150;
+                        checkStageProgression();
+                    }
+                }
+            }
+        }
+
+        // Hit Boss if spawned
+        if (bossObj) {
+            const toB = bossObj.mesh.position.clone().sub(state.pos);
+            const distB = toB.length();
+            if (distB <= range + 1.4) {
+                hitSomething = true;
+                bossObj.hp = Math.max(0, bossObj.hp - damage);
+                bossObj.knockback.copy(toB.normalize()).multiplyScalar(knockForce * 0.45);
+                state.score += 220;
+
+                if (bossObj.hp <= 0) {
+                    onBossDefeated();
+                }
+            }
+        }
+
+        if (hitSomething) {
+            state.combo++;
+            state.comboTimer = 2.4;
+            const bonus = HeroRoster.current.id === 'haruka' ? 1.25 : 1.0;
+            state.basara = Math.min(100, state.basara + basaraGain * bonus);
+        }
+    }
+
+    function normalAttack() {
+        if (state.mode !== 'PLAYING') return;
+        SamuraiAudio.playSlash();
+        const atkScale = HeroRoster.current.atk / 85;
+        performMeleeHit(4.6, 22 * atkScale, 8, 12, 0xfef08a);
+    }
+
+    function heavyAttack() {
+        if (state.mode !== 'PLAYING') return;
+        SamuraiAudio.playHeavy();
+        const atkScale = HeroRoster.current.atk / 85;
+        performMeleeHit(6.2, 42 * atkScale, 12, 22, 0xf97316);
+    }
+
+    function dashMove() {
+        if (state.mode !== 'PLAYING') return;
+        state.dashTimer = 0.22;
+        SamuraiAudio.playSlash();
+    }
+
+    function jumpMove() {
+        if (state.mode !== 'PLAYING' || !state.onGround) return;
+        state.velY = 14.5;
+        state.onGround = false;
+        SamuraiAudio.playSlash();
+    }
+
+    function useMatrixSkill() {
+        if (state.mode !== 'PLAYING') return;
+        SamuraiAudio.playSkill();
+        performMeleeHit(7.8, 55, 15, 25, 0x38bdf8);
+        AppNav.showToast('🌀', `${HeroRoster.current.skillName}!`);
+    }
+
+    function triggerBasaraUltimate() {
+        if (state.mode !== 'PLAYING') return;
+        if (state.basara < 100) {
+            // Open Matrix Quiz to immediately awaken BASARA Gauge!
+            state.mode = 'PAUSED';
+            MatrixQuiz.openQuiz(state.stage, 'BANGKITKAN ENERGI BASARA MATRIKS!');
+            return;
+        }
+        executeCinematicBasara();
+    }
+
+    function executeCinematicBasara() {
+        state.basara = 0;
+        SamuraiAudio.playBasara();
+
+        const flash = document.getElementById('cinematic-flash');
+        flash.classList.add('active');
+        setTimeout(() => flash.classList.remove('active'), 480);
+
+        performMeleeHit(14.0, 145, 0, 32, 0xfacc15);
+        AppNav.showToast('🔥', `JURUS PAMUNGKAS: ${HeroRoster.current.basaraName}!`);
+    }
+
+    function applyQuizReward(isCorrect) {
+        if (isCorrect) {
+            state.correctCount++;
+            state.score += 600;
+            state.hp = Math.min(state.maxHp, state.hp + 35);
+            state.basara = 100;
+            setTimeout(() => executeCinematicBasara(), 250);
+        } else {
+            state.wrongCount++;
+            state.basara = Math.min(100, state.basara + 20);
+        }
+    }
+
+    function checkStageProgression() {
+        const cfg = STAGES_DATA[state.stage];
+        if (!cfg) return;
+
+        // Open Mid-Stage Matrix Seal Quiz at half target KOs
+        if (!state.sealGateTriggered && state.koStage >= Math.floor(cfg.targetKOs / 2)) {
+            state.sealGateTriggered = true;
+            state.mode = 'PAUSED';
+            MatrixQuiz.openQuiz(state.stage, `GERBANG SEGEL WILAYAH ${state.stage}`);
+            return;
+        }
+
+        // Spawn Boss once target KOs reached
+        if (!state.bossSpawned && state.koStage >= cfg.targetKOs) {
+            spawnStageBoss(cfg);
+            return;
+        }
+
+        // Keep battlefield populated until boss appears
+        if (!state.bossSpawned && enemies.length < 5) {
+            spawnEnemyWave(6);
+        }
+    }
+
+    function onBossDefeated() {
+        const cfg = STAGES_DATA[state.stage];
+        scene.remove(bossObj.mesh);
+        bossObj = null;
+        document.getElementById('hud-boss-box').classList.add('hidden');
+        state.score += 1500;
+        SamuraiAudio.playVictory();
+        state.mode = 'PAUSED';
+
+        const isFinal = state.stage >= 5;
+        document.getElementById('sc-icon').textContent = isFinal ? '👑' : '🏯';
+        document.getElementById('sc-tag').textContent = isFinal ? 'FINAL BOSS DEFEATED!' : `BABAK ${state.stage} SELESAI!`;
+        document.getElementById('sc-title').textContent = `${cfg.bossName} DIKALAHKAN!`;
+        document.getElementById('sc-desc').textContent = isFinal
+            ? 'Seluruh wilayah Sengoku dan Kaisar Matriks telah berhasil ditaklukkan!'
+            : `Kamu menguasai ${cfg.topic}. Bersiaplah menuju wilayah berikutnya!`;
+        document.getElementById('sc-ko').textContent = state.koTotal;
+        document.getElementById('sc-score').textContent = state.score.toLocaleString('id-ID');
+        document.getElementById('sc-correct').textContent = `${state.correctCount} Soal`;
+
+        const nextBtn = document.getElementById('sc-next-btn');
+        nextBtn.textContent = isFinal ? '🏆 LIHAT HASIL PERMAINAN ➡' : `⚔️ LANJUT KE BABAK ${state.stage + 1} ➡`;
+
+        document.getElementById('modal-stage-clear').classList.remove('hidden');
+    }
+
+    function advanceAfterStageClear() {
+        document.getElementById('modal-stage-clear').classList.add('hidden');
+        if (state.stage < 5) {
+            startCampaign(state.stage + 1);
+        } else {
+            // STEP 2: HASIL PERMAINAN -> STEP 3: SHINOBI REFLECTION -> STEP 4: LEGENDARY MATRIX SHINOBI
+            AppNav.showBattleSummary();
+        }
+    }
+
+    function togglePause() {
+        if (state.mode === 'PLAYING') {
+            state.mode = 'PAUSED';
+            document.getElementById('modal-pause').classList.remove('hidden');
+        } else if (state.mode === 'PAUSED') {
+            state.mode = 'PLAYING';
+            document.getElementById('modal-pause').classList.add('hidden');
+        }
+    }
+
+    function abortToMenu() {
+        state.mode = 'SHOWCASE';
+        document.getElementById('modal-pause').classList.add('hidden');
+        document.getElementById('modal-matrix-quiz').classList.add('hidden');
+        document.getElementById('modal-stage-clear').classList.add('hidden');
+        AppNav.openScreen('screen-menu');
+    }
+
+    function updateBattle(dt) {
+        // Animate Slash Arcs
+        for (let i = slashArcs.length - 1; i >= 0; i--) {
+            const s = slashArcs[i];
+            s.life -= dt;
+            s.mesh.scale.addScalar(3.5 * dt);
+            s.mesh.material.opacity = Math.max(0, s.life * 4);
+            if (s.life <= 0) {
+                scene.remove(s.mesh);
+                slashArcs.splice(i, 1);
+            }
+        }
+
+        if (state.mode !== 'PLAYING') return;
+
+        // Movement Input (Virtual Joystick + Keyboard)
+        let mx = MobilePad.stick.x;
+        let mz = MobilePad.stick.z;
+        if (keys.a) mx -= 1;
+        if (keys.d) mx += 1;
+        if (keys.w) mz -= 1;
+        if (keys.s) mz += 1;
+
+        const mag = Math.hypot(mx, mz);
+        if (mag > 0.08) {
+            mx /= Math.max(1, mag);
+            mz /= Math.max(1, mag);
+            const baseSpd = 14 + (HeroRoster.current.spd - 75) * 0.14;
+            const spd = state.dashTimer > 0 ? baseSpd * 2.15 : baseSpd;
+            state.pos.x += mx * spd * dt;
+            state.pos.z += mz * spd * dt;
+            state.yaw = Math.atan2(mx, mz);
+        }
+
+        if (state.dashTimer > 0) state.dashTimer -= dt;
+        if (state.swingTimer > 0) {
+            state.swingTimer -= dt;
+            if (weaponPivot) weaponPivot.rotation.x = Math.sin(state.swingTimer * 24) * 1.4;
+        } else if (weaponPivot) {
+            weaponPivot.rotation.x = 0;
+        }
+
+        // Jump Gravity
+        if (!state.onGround) {
+            state.velY -= 36 * dt;
+            state.pos.y += state.velY * dt;
+            if (state.pos.y <= 0) {
+                state.pos.y = 0;
+                state.velY = 0;
+                state.onGround = true;
+            }
+        }
+
+        // Arena Boundary Clamp
+        const r = Math.hypot(state.pos.x, state.pos.z);
+        if (r > ARENA_RADIUS - 2.5) {
+            state.pos.x *= (ARENA_RADIUS - 2.5) / r;
+            state.pos.z *= (ARENA_RADIUS - 2.5) / r;
+        }
+
+        playerGroup.position.copy(state.pos);
+        playerGroup.rotation.y = state.yaw;
+
+        // Combo Decay
+        if (state.comboTimer > 0) {
+            state.comboTimer -= dt;
+            if (state.comboTimer <= 0) state.combo = 0;
+        }
+
+        // Update Enemies Swarm
+        const defMitigation = 1 - (HeroRoster.current.def - 70) * 0.008;
+        enemies.forEach(e => {
+            if (e.knockback.lengthSq() > 0.2) {
+                e.mesh.position.addScaledVector(e.knockback, dt);
+                e.knockback.multiplyScalar(Math.pow(0.08, dt));
+                if (e.mesh.position.y < 0) e.mesh.position.y = 0;
+                return;
+            }
+
+            const toP = state.pos.clone().sub(e.mesh.position);
+            toP.y = 0;
+            const d = toP.length();
+            if (d > 2.3) {
+                toP.normalize();
+                e.mesh.position.addScaledVector(toP, e.speed * dt);
+                e.mesh.rotation.y = Math.atan2(toP.x, toP.z);
+            } else {
+                e.hitCooldown -= dt;
+                if (e.hitCooldown <= 0) {
+                    e.hitCooldown = 1.4;
+                    state.hp = Math.max(15, state.hp - 4 * defMitigation);
+                }
+            }
+        });
+
+        // Update Stage Boss
+        if (bossObj) {
+            const toP = state.pos.clone().sub(bossObj.mesh.position);
+            toP.y = 0;
+            const d = toP.length();
+            if (d > 3.4) {
+                toP.normalize();
+                bossObj.mesh.position.addScaledVector(toP, 6.2 * dt);
+                bossObj.mesh.rotation.y = Math.atan2(toP.x, toP.z);
+            } else {
+                bossObj.attackCd -= dt;
+                if (bossObj.attackCd <= 0) {
+                    bossObj.attackCd = 1.6;
+                    state.hp = Math.max(12, state.hp - 8 * defMitigation);
+                }
+            }
+            document.getElementById('hud-boss-bar').style.width = `${(bossObj.hp / bossObj.maxHp) * 100}%`;
+            document.getElementById('hud-boss-hp-text').textContent = `${Math.ceil((bossObj.hp / bossObj.maxHp) * 100)}%`;
+        }
+
+        // Third-Person Sengoku Camera
+        const targetCam = new THREE.Vector3(state.pos.x, state.pos.y + 11.5, state.pos.z + 16.5);
+        camera.position.lerp(targetCam, Math.min(1, 8 * dt));
+        camera.lookAt(state.pos.x, state.pos.y + 2.0, state.pos.z - 2.0);
+
+        updateHUD();
+    }
+
+    function updateHUD() {
+        document.getElementById('hud-hp-bar').style.width = `${(state.hp / state.maxHp) * 100}%`;
+        document.getElementById('hud-basara-bar').style.width = `${state.basara}%`;
+        document.getElementById('hud-basara-pct').textContent = `${Math.floor(state.basara)}%`;
+        document.getElementById('hud-ko-count').textContent = `⚔️ K.O: ${state.koTotal}`;
+
+        const bBtn = document.getElementById('tbtn-basara');
+        if (state.basara >= 100) bBtn.classList.add('basara-ready');
+        else bBtn.classList.remove('basara-ready');
+
+        const comboEl = document.getElementById('combo-badge');
+        if (state.combo >= 2) {
+            comboEl.classList.remove('hidden');
+            document.getElementById('combo-count').textContent = state.combo;
+        } else {
+            comboEl.classList.add('hidden');
+        }
+    }
+
+    function setupKeyboard() {
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') keys.w = true;
+            if (k === 'a' || e.key === 'ArrowLeft') keys.a = true;
+            if (k === 's' || e.key === 'ArrowDown') keys.s = true;
+            if (k === 'd' || e.key === 'ArrowRight') keys.d = true;
+            if (k === 'j') normalAttack();
+            if (k === 'k') heavyAttack();
+            if (k === 'q') useMatrixSkill();
+            if (k === 'r') triggerBasaraUltimate();
+            if (e.key === 'Shift') dashMove();
+            if (e.code === 'Space') jumpMove();
+        });
+        window.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || e.key === 'ArrowUp') keys.w = false;
+            if (k === 'a' || e.key === 'ArrowLeft') keys.a = false;
+            if (k === 's' || e.key === 'ArrowDown') keys.s = false;
+            if (k === 'd' || e.key === 'ArrowRight') keys.d = false;
+        });
+    }
+
+    let lastTime = performance.now();
+    function startLoop() {
+        function loop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            if (state.mode === 'SHOWCASE') {
+                const t = now * 0.00035;
+                playerGroup.position.set(0, 0, 6);
+                playerGroup.rotation.y = Math.sin(t * 2) * 0.4;
+                camera.position.set(Math.sin(t) * 18, 8.5, 22);
+                camera.lookAt(0, 2.2, 4);
+            } else if (state.mode === 'HERO_SELECT') {
+                playerGroup.position.set(-2.5, 0, 8);
+                playerGroup.rotation.y = HeroRoster.angle;
+                camera.position.set(-2.5, 3.0, 14.8);
+                camera.lookAt(-2.5, 2.0, 8);
+            } else {
+                updateBattle(dt);
+            }
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    }
+
+    return {
+        init,
+        applyGraphics,
+        rebuildPlayerSamurai,
+        startCampaign,
+        normalAttack,
+        heavyAttack,
+        dashMove,
+        jumpMove,
+        useMatrixSkill,
+        triggerBasaraUltimate,
+        applyQuizReward,
+        advanceAfterStageClear,
+        togglePause,
+        abortToMenu,
+        setMode: (m) => { state.mode = m; },
+        get stats() { return state; }
+    };
+})();
+
+/**
+ * 10. MATRIX SEAL QUIZ CONTROLLER (5 OPTIONS A - E)
+ */
+const MatrixQuiz = (() => {
+    let currentQuestion = null;
+    let answered = false;
+    const askedIndices = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+    function openQuiz(stageNum, bannerTitle) {
+        answered = false;
+        const cfg = STAGES_DATA[stageNum] || STAGES_DATA[1];
+        const idx = askedIndices[stageNum] % cfg.questions.length;
+        askedIndices[stageNum]++;
+        currentQuestion = cfg.questions[idx];
+
+        document.getElementById('mquiz-header').textContent = bannerTitle;
+        document.getElementById('mquiz-badge').textContent = `Babak ${stageNum} • ${cfg.topic}`;
+        document.getElementById('mquiz-question').innerHTML = currentQuestion.q;
+
+        const fb = document.getElementById('mquiz-feedback');
+        fb.classList.add('hidden');
+
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        document.getElementById('mquiz-options').innerHTML = currentQuestion.options.map((opt, i) => `
+            <button onclick="MatrixQuiz.submit(${i})" id="mqopt-${i}"
+                class="btn-sengoku text-left p-2.5 sm:p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2.5 ${i === 4 ? 'sm:col-span-2' : ''}">
+                <span class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-basara text-sm flex items-center justify-center shrink-0">${letters[i]}</span>
+                <div>${opt}</div>
+            </button>
+        `).join('');
+
+        document.getElementById('modal-matrix-quiz').classList.remove('hidden');
+    }
+
+    function submit(chosenIdx) {
+        if (answered) return;
+        answered = true;
+        const ok = chosenIdx === currentQuestion.answer;
+
+        currentQuestion.options.forEach((_, idx) => {
+            const btn = document.getElementById(`mqopt-${idx}`);
+            if (!btn) return;
+            btn.disabled = true;
+            if (idx === currentQuestion.answer) {
+                btn.classList.remove('bg-slate-800');
+                btn.classList.add('bg-emerald-600', 'text-white');
+            } else if (idx === chosenIdx && !ok) {
+                btn.classList.remove('bg-slate-800');
+                btn.classList.add('bg-rose-600', 'text-white');
+            }
+        });
+
+        const fb = document.getElementById('mquiz-feedback');
+        const title = document.getElementById('mquiz-fb-title');
+        const exp = document.getElementById('mquiz-fb-exp');
+        fb.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-400', 'bg-rose-950/90', 'border-rose-400');
+
+        if (ok) {
+            SamuraiAudio.playCorrect();
+            fb.classList.add('bg-emerald-950/90', 'border-emerald-400');
+            title.textContent = '🔥 JAWABAN TEPAT! HP PULIH & JURUS BASARA BANGKIT!';
+            title.className = 'font-basara text-base sm:text-lg mb-1 text-emerald-300';
+        } else {
+            SamuraiAudio.playWrong();
+            fb.classList.add('bg-rose-950/90', 'border-rose-400');
+            title.textContent = '❌ BELUM TEPAT! Pelajari Pembahasan Matriks:';
+            title.className = 'font-basara text-base sm:text-lg mb-1 text-rose-300';
+        }
+        exp.innerHTML = `<strong>Pembahasan:</strong> ${currentQuestion.exp}`;
+        BattleEngine.applyQuizReward(ok);
+    }
+
+    function continueBattle() {
+        document.getElementById('modal-matrix-quiz').classList.add('hidden');
+        BattleEngine.setMode('PLAYING');
+    }
+
+    return { openQuiz, submit, continueBattle };
+})();
+
+/**
+ * 11. SHINOBI REFLECTION – PERJALANAN BELAJARMU (SECTIONS A, B, C)
+ */
+const ShinobiReflection = (() => {
+    const responses = {
+        a1: 'Sangat Menarik & Seru 🤩',
+        a2: '5 ⭐',
+        a3: '5 ⭐',
+        b1: 'Sangat Setuju',
+        b2: 'Sangat Setuju',
+        b3: 'Setuju',
+        b4: 'Sangat Setuju',
+        b5: 'Setuju',
+        c1: 'Sangat Setuju 🔥',
+        c2: 'Sangat Termotivasi ⚡'
+    };
+    let submitted = false;
+
+    const likertItems = [
+        { key: 'b1', text: '1. Apakah game ini membantu kamu memahami pengertian matriks?' },
+        { key: 'b2', text: '2. Apakah kamu sudah memahami ordo dan elemen matriks?' },
+        { key: 'b3', text: '3. Apakah kamu dapat menentukan kesamaan dua matriks?' },
+        { key: 'b4', text: '4. Apakah kamu sudah memahami operasi penjumlahan dan pengurangan matriks?' },
+        { key: 'b5', text: '5. Apakah kamu dapat melakukan perkalian matriks dengan benar?' }
+    ];
+
+    const likertChoices = ['Sangat Setuju', 'Setuju', 'Netral', 'Tidak Setuju', 'Sangat Tidak Setuju'];
+
+    function renderLikertQuestions() {
+        const box = document.getElementById('likert-matrix-questions');
+        if (!box) return;
+        box.innerHTML = likertItems.map(item => `
+            <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+                <label class="block font-bold mb-1.5 text-slate-100">${item.text}</label>
+                <div class="flex flex-wrap gap-1.5" data-ref-key="${item.key}">
+                    ${likertChoices.map(choice => {
+                        const active = responses[item.key] === choice;
+                        return `<button type="button" onclick="ShinobiReflection.pickOption(this, '${item.key}', '${choice}')"
+                            class="ref-opt px-2.5 py-1 rounded-lg text-[11px] font-bold ${active ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-200'}">${choice}</button>`;
+                    }).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function pickOption(btn, key, val) {
+        responses[key] = val;
+        const parent = btn.parentElement;
+        parent.querySelectorAll('.ref-opt').forEach(el => {
+            el.classList.remove('bg-amber-400', 'text-slate-950');
+            el.classList.add('bg-slate-800', 'text-white');
+        });
+        btn.classList.remove('bg-slate-800', 'text-white');
+        btn.classList.add('bg-amber-400', 'text-slate-950');
+    }
+
+    function submit() {
+        submitted = true;
+        SamuraiAudio.playVictory();
+
+        const a4 = document.getElementById('ref-a4').value.trim() || '-';
+        const a5 = document.getElementById('ref-a5').value.trim() || '-';
+        const b6 = document.getElementById('ref-b6').value;
+        const b7 = document.getElementById('ref-b7').value;
+        const c3 = document.getElementById('ref-c3').value.trim() || '-';
+        const c4 = document.getElementById('ref-c4').value.trim() || 'Pertahankan kualitas grafis & kuis matriks!';
+
+        document.getElementById('reflection-form-container').classList.add('hidden');
+        document.getElementById('reflection-submitted-view').classList.remove('hidden');
+        document.getElementById('btn-submit-reflection').classList.add('hidden');
+        document.getElementById('btn-to-legendary-end').classList.remove('hidden');
+
+        document.getElementById('reflection-summary-cards').innerHTML = `
+            <div class="bg-slate-950 p-3 rounded-xl border border-amber-400/40 space-y-1">
+                <div class="font-basara text-amber-400">A. Pengalaman Bermain</div>
+                <p>• Kesan Game: <strong>${responses.a1}</strong></p>
+                <p>• Semangat Belajar (Visual/Skill): <strong>${responses.a2}</strong> | Kontrol HP: <strong>${responses.a3}</strong></p>
+                <p>• Fitur Favorit: <strong>${a4}</strong></p>
+                <p>• Pengalaman Misi: <strong>${a5}</strong></p>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-sky-400/40 space-y-1">
+                <div class="font-basara text-sky-400">B. Pemahaman Materi Matriks</div>
+                <p>• Pengertian Matriks: <strong>${responses.b1}</strong> | Ordo & Elemen: <strong>${responses.b2}</strong></p>
+                <p>• Kesamaan Matriks: <strong>${responses.b3}</strong> | Penjumlahan/Pengurangan: <strong>${responses.b4}</strong></p>
+                <p>• Perkalian Matriks: <strong>${responses.b5}</strong></p>
+                <p>• Paling Mudah: <strong class="text-emerald-400">${b6}</strong> | Perlu Latihan: <strong class="text-amber-300">${b7}</strong></p>
+            </div>
+            <div class="sm:col-span-2 bg-slate-950 p-3 rounded-xl border border-emerald-400/40 space-y-1">
+                <div class="font-basara text-emerald-400">C. Refleksi Keseluruhan & Saran</div>
+                <p>• Game Lebih Menarik: <strong>${responses.c1}</strong> | Motivasi Belajar: <strong>${responses.c2}</strong></p>
+                <p>• Hal Baru Dipelajari: <strong>${c3}</strong></p>
+                <p>• Saran & Komentar: <strong>${c4}</strong></p>
+            </div>
+        `;
+        AppNav.showToast('📜', 'Refleksi Shinobi berhasil dikirim!');
+    }
+
+    return {
+        renderLikertQuestions,
+        pickOption,
+        submit,
+        get isSubmitted() { return submitted; }
+    };
+})();
+
+/**
+ * 12. NAVIGATION & END-GAME FLOW CONTROLLER
+ */
+const AppNav = (() => {
+    let toastTimer = null;
+
+    function openScreen(id) {
+        const screens = [
+            'screen-menu', 'screen-heroes', 'screen-stages', 'screen-materials',
+            'screen-guide', 'hud-battle', 'screen-battle-summary',
+            'screen-reflection', 'screen-legendary-end'
+        ];
+        screens.forEach(s => {
+            const el = document.getElementById(s);
+            if (el) el.classList.add('hidden');
+        });
+        const target = document.getElementById(id);
+        if (target) target.classList.remove('hidden');
+
+        if (id === 'screen-menu') BattleEngine.setMode('SHOWCASE');
+        if (id === 'screen-heroes') {
+            BattleEngine.setMode('HERO_SELECT');
+            HeroRoster.render();
+        }
+        if (id === 'screen-stages') renderStagesMenu();
+        if (id === 'screen-materials') MatrixScroll.render();
+        if (id === 'screen-reflection') {
+            document.getElementById('ref-victory-avatar').textContent = HeroRoster.current.emblem;
+            ShinobiReflection.renderLikertQuestions();
+        }
+    }
+
+    function renderStagesMenu() {
+        document.getElementById('stages-grid').innerHTML = Object.values(STAGES_DATA).map(s => `
+            <div class="bg-slate-950 border-2 border-amber-400/60 rounded-2xl p-3.5 flex flex-col justify-between">
+                <div>
+                    <span class="px-2 py-0.5 rounded bg-red-700 text-amber-200 font-extrabold text-[10px]">WILAYAH ${s.stage}</span>
+                    <h3 class="font-basara text-base sm:text-lg text-amber-400 mt-1">${s.name}</h3>
+                    <p class="text-xs text-sky-300 font-bold mt-1">📚 ${s.topic}</p>
+                    <p class="text-[11px] text-slate-300 mt-0.5">👹 Bos Wilayah: <strong>${s.bossName}</strong></p>
+                </div>
+                <button onclick="BattleEngine.startCampaign(${s.stage})" class="mt-3 btn-sengoku bg-gradient-to-r from-red-700 to-amber-600 text-white font-basara text-xs py-2 rounded-xl">
+                    ⚔️ SERANG WILAYAH ${s.stage}
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function computeRankAndAccuracy() {
+        const st = BattleEngine.stats;
+        const total = st.correctCount + st.wrongCount;
+        const acc = total > 0 ? Math.round((st.correctCount / total) * 100) : 100;
+        let rank = 'B';
+        if (acc >= 90 && st.score >= 8000) rank = 'SSS';
+        else if (acc >= 80) rank = 'SS';
+        else if (acc >= 70) rank = 'S';
+        else if (acc >= 60) rank = 'A';
+        return { acc, rank };
+    }
+
+    // STEP 2: HASIL PERMAINAN
+    function showBattleSummary() {
+        const st = BattleEngine.stats;
+        const hero = HeroRoster.current;
+        const player = (document.getElementById('input-player-name').value || 'Samurai XI').trim();
+        const { acc, rank } = computeRankAndAccuracy();
+
+        document.getElementById('bs-hero-emblem').textContent = hero.emblem;
+        document.getElementById('bs-rank').textContent = rank;
+        document.getElementById('bs-player').textContent = `${player} • ${hero.name}`;
+        document.getElementById('bs-score').textContent = st.score.toLocaleString('id-ID');
+        document.getElementById('bs-ko').textContent = `${st.koTotal} Musuh`;
+        document.getElementById('bs-acc').textContent = `${acc}%`;
+        document.getElementById('bs-correct').textContent = `${st.correctCount} Soal`;
+        document.getElementById('bs-wrong').textContent = `${st.wrongCount} Soal`;
+
+        openScreen('screen-battle-summary');
+    }
+
+    // STEP 4: HALAMAN PENUTUP — THE LEGENDARY MATRIX SHINOBI
+    function showLegendaryEnding() {
+        const st = BattleEngine.stats;
+        const hero = HeroRoster.current;
+        const player = (document.getElementById('input-player-name').value || 'Samurai XI').trim();
+        const { acc, rank } = computeRankAndAccuracy();
+
+        let gradeLabel = `${acc} / 100 (${acc >= 85 ? 'A' : acc >= 75 ? 'B' : 'C'})`;
+
+        document.getElementById('leg-hero-icon').textContent = hero.emblem;
+        document.getElementById('leg-hero-title').textContent = `${hero.name} • ${hero.title.toUpperCase()}`;
+        document.getElementById('leg-player-name').textContent = player;
+        document.getElementById('leg-final-rank').textContent = rank;
+        document.getElementById('leg-total-score').textContent = st.score.toLocaleString('id-ID');
+        document.getElementById('leg-mastery-grade').textContent = gradeLabel;
+        document.getElementById('leg-correct').textContent = `${st.correctCount} Soal`;
+        document.getElementById('leg-wrong').textContent = `${st.wrongCount} Soal`;
+        document.getElementById('leg-ref-status').textContent = ShinobiReflection.isSubmitted
+            ? '✅ Shinobi Reflection Telah Dikirim & Terverifikasi'
+            : '📝 Selesai Diisi';
+
+        openScreen('screen-legendary-end');
+    }
+
+    function showToast(icon, text) {
+        const t = document.getElementById('game-toast');
+        document.getElementById('toast-icon').textContent = icon;
+        document.getElementById('toast-text').textContent = text;
+        t.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    return { openScreen, showBattleSummary, showLegendaryEnding, showToast };
+})();
+
+window.addEventListener('load', () => {
+    BattleEngine.init();
+});
+</script>
+</body>
+</html>
